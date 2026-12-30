@@ -1,0 +1,25 @@
+{
+  "name": "dotted-aws-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/handlers/projects.ts src/handlers/feedback.ts src/handlers/uploads.ts src/handlers/guest.ts src/handlers/approval.ts src/handlers/ai.ts src/handlers/figma.ts --bundle --platform=node --target=node24 --format=cjs --minify --outdir=dist --external:@aws-sdk/*",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1197.0",
+    "@aws-sdk/client-s3": "3.1197.0",
+    "@aws-sdk/client-ses": "3.1197.0",
+    "@aws-sdk/client-ssm": "3.1197.0",
+    "@aws-sdk/lib-dynamodb": "3.1197.0",
+    "@aws-sdk/s3-request-presigner": "3.1197.0",
+    "dotted": "file:.."
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "8.10.145",
+    "@types/node": "22.10.1",
+    "esbuild": "0.24.0",
+    "typescript": "5.7.2"
+  }
+}

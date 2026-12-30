@@ -1,0 +1,445 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Dotted — credit-safe serverless AWS backend (Cognito, DynamoDB, S3, HTTP API, Lambda, SES)
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: http://127.0.0.1:5173
+    Description: Allowed CORS origin for the Dotted web app
+  SesFromEmail:
+    Type: String
+    Default: ''
+    Description: Verified Amazon SES sender email for approval OTP codes (optional during initial deploy)
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 15
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref DottedTable
+        UPLOADS_BUCKET: !Ref UploadsBucket
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        SES_FROM_EMAIL: !Ref SesFromEmail
+
+Resources:
+  # ---- 1. Designer Authentication (Cognito User Pool — free up to 50k MAU) ----
+  DesignerUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: dotted-designers
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+
+  DesignerUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref DesignerUserPool
+      ClientName: dotted-web
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  # ---- 2. Serverless DynamoDB Table ($0 when idle) ----
+  DottedTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: dotted-main
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+  # ---- 3. Private S3 Bucket (presigned PUT/GET URLs only) ----
+  UploadsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ['*']
+            AllowedMethods: [GET, PUT]
+            AllowedOrigins:
+              - !Ref AllowedOrigin
+            MaxAge: 3000
+
+  # ---- 4. API Gateway HTTP API with Cognito JWT Authorizer & Rate Limiting ----
+  DottedApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${DesignerUserPool}
+              audience:
+                - !Ref DesignerUserPoolClient
+
+  # ---- 5. Lambda Functions ----
+  ProjectsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/
+      Handler: projects.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DottedTable
+      Events:
+        ListProjects:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        CreateProject:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        GetProject:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        UpdateProject:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}
+            Method: PATCH
+            Auth:
+              Authorizer: CognitoJwt
+        DeleteProject:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}
+            Method: DELETE
+            Auth:
+              Authorizer: CognitoJwt
+
+  FeedbackFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/
+      Handler: feedback.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DottedTable
+      Events:
+        ListPins:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/pins
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        CreatePin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/pins
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        UpdatePin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/pins/{pinId}
+            Method: PATCH
+            Auth:
+              Authorizer: CognitoJwt
+        DeletePin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/pins/{pinId}
+            Method: DELETE
+            Auth:
+              Authorizer: CognitoJwt
+        ListComments:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/comments
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        CreateComment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/comments
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        DeleteComment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/comments/{commentId}
+            Method: DELETE
+            Auth:
+              Authorizer: CognitoJwt
+
+  UploadsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/
+      Handler: uploads.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref DottedTable
+        - S3CrudPolicy:
+            BucketName: !Ref UploadsBucket
+      Events:
+        PresignUpload:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/uploads/presign
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        SignDownload:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/uploads/sign
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+
+  GuestBoardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/
+      Handler: guest.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DottedTable
+        - S3ReadPolicy:
+            BucketName: !Ref UploadsBucket
+      Events:
+        CreateShareLink:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/share-links
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        RevokeShareLink:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/share-links/{linkId}
+            Method: DELETE
+            Auth:
+              Authorizer: CognitoJwt
+        GuestGetBoard:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /guest/{token}
+            Method: GET
+        GuestCreateComment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /guest/{token}/comments
+            Method: POST
+        GuestCreatePin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /guest/{token}/pins
+            Method: POST
+
+  ApprovalFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/
+      Handler: approval.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DottedTable
+        - Statement:
+            - Effect: Allow
+              Action: [ses:SendEmail]
+              Resource: '*'
+      Events:
+        RequestOtp:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /guest/{token}/approve/request-code
+            Method: POST
+        ConfirmOtp:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /guest/{token}/approve/confirm
+            Method: POST
+
+  AiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/
+      Handler: ai.handler
+      Timeout: 25
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref DottedTable
+        - Statement:
+            - Effect: Allow
+              Action: [ssm:GetParameters]
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/dotted/*
+      Events:
+        DraftAi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/ai/draft
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+
+  FigmaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/
+      Handler: figma.handler
+      MemorySize: 512
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DottedTable
+        - S3CrudPolicy:
+            BucketName: !Ref UploadsBucket
+        - Statement:
+            - Effect: Allow
+              Action: [ssm:GetParameters]
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/dotted/*
+      Events:
+        FigmaStatus:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /integrations/figma/status
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        FigmaConnect:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /integrations/figma/connect
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        FigmaCallback:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /integrations/figma/callback
+            Method: GET
+        FigmaDisconnect:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /integrations/figma
+            Method: DELETE
+            Auth:
+              Authorizer: CognitoJwt
+        FigmaImport:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/figma/import
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        ListLayers:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/layers
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        DeleteLayer:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DottedApi
+            Path: /projects/{projectId}/layers/{layerId}
+            Method: DELETE
+            Auth:
+              Authorizer: CognitoJwt
+
+Outputs:
+  ApiUrl:
+    Description: Put this in .env.local as VITE_AWS_API_URL
+    Value: !Sub https://${DottedApi}.execute-api.${AWS::Region}.amazonaws.com
+  CognitoUserPoolId:
+    Description: Put this in .env.local as VITE_AWS_USER_POOL_ID
+    Value: !Ref DesignerUserPool
+  CognitoClientId:
+    Description: Put this in .env.local as VITE_AWS_USER_POOL_CLIENT_ID
+    Value: !Ref DesignerUserPoolClient
+  UploadsBucketName:
+    Description: Private S3 bucket for uploads
+    Value: !Ref UploadsBucket
