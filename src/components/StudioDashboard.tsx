@@ -188,11 +188,11 @@ export function StudioDashboard({
   const [sortBy, setSortBy] = useState<DashSort>('updated');
   const [viewMode, setViewMode] = useState<'board' | 'list' | 'bulk'>('board');
   const [showArchived, setShowArchived] = useState(false);
+  const [replayTour, setReplayTour] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<DashboardProject | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<DashboardProject | null>(null);
-  const [replayTour, setReplayTour] = useState(false);
   const [archivedIds, setArchivedIds] = useState<string[]>(() =>
     loadLocalState(STORAGE_KEYS.archivedProjects, []),
   );
@@ -460,9 +460,9 @@ export function StudioDashboard({
             <button
               type="button"
               onClick={() => setReplayTour(true)}
-              title="Show quick guide"
-              aria-label="Show quick guide"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#24242B] bg-[#141419] text-sm font-medium text-[#D4D4D8] hover:border-[#3F3F4A] hover:text-white transition"
+              title="Show Dashboard guide"
+              aria-label="Show Dashboard guide"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#24242B] bg-[#141419] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#1C1C23] transition"
             >
               ?
             </button>
