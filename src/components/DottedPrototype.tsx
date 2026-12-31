@@ -565,11 +565,24 @@ export default function DottedPrototype() {
   );
 
   const [screen, setScreen] = useState<ScreenMode>(() => {
-    if (typeof window !== 'undefined' && window.location.search.includes('view=dashboard')) {
-      return 'dashboard';
+    if (typeof window !== 'undefined') {
+      if (window.location.search.includes('view=dashboard')) return 'dashboard';
+      try {
+        const saved = window.localStorage.getItem('dotted.lastScreen.v1');
+        if (saved === 'overview' || saved === 'dashboard' || saved === 'board') return saved;
+      } catch {
+        // ignore storage errors
+      }
     }
     return 'overview';
   });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('dotted.lastScreen.v1', screen);
+    } catch {
+      // ignore storage errors
+    }
+  }, [screen]);
   const [role, setRole] = useState<RoleMode>('designer');
   const getLocalLighting = (): LightingMode => {
     const h = new Date().getHours();
@@ -579,9 +592,16 @@ export default function DottedPrototype() {
     const h = new Date().getHours() + new Date().getMinutes() / 60;
     return Math.max(8, Math.min(17, Math.round(h * 4) / 4));
   };
+  const formatLocalTime = () =>
+    new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const [localTimeLabel, setLocalTimeLabel] = useState<string>(() => formatLocalTime());
+  useEffect(() => {
+    const id = window.setInterval(() => setLocalTimeLabel(formatLocalTime()), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
   const [lightingOverride, setLightingOverride] = useState<LightingMode | null>(() => {
     try {
-      const saved = window.localStorage.getItem('dotted.lightingOverride.v1');
+      const saved = window.sessionStorage.getItem('dotted.lightingOverride.v1');
       return saved === 'daylight' || saved === 'night' ? saved : null;
     } catch {
       return null;
@@ -589,7 +609,7 @@ export default function DottedPrototype() {
   });
   const [lighting, setLighting] = useState<LightingMode>(() => {
     try {
-      const saved = window.localStorage.getItem('dotted.lightingOverride.v1');
+      const saved = window.sessionStorage.getItem('dotted.lightingOverride.v1');
       if (saved === 'daylight' || saved === 'night') return saved;
     } catch {
       // ignore storage errors
@@ -601,7 +621,7 @@ export default function DottedPrototype() {
     setLighting(mode);
     setLightingOverride(mode);
     try {
-      window.localStorage.setItem('dotted.lightingOverride.v1', mode);
+      window.sessionStorage.setItem('dotted.lightingOverride.v1', mode);
     } catch {
       // ignore storage errors
     }
@@ -612,7 +632,7 @@ export default function DottedPrototype() {
     setLighting(localMode);
     setSunHour(getLocalSunHour());
     try {
-      window.localStorage.removeItem('dotted.lightingOverride.v1');
+      window.sessionStorage.removeItem('dotted.lightingOverride.v1');
     } catch {
       // ignore storage errors
     }
@@ -643,7 +663,17 @@ export default function DottedPrototype() {
   );
   const [isLoadingBoard, setIsLoadingBoard] = useState(false);
   const [studioTransition, setStudioTransition] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle');
-  const [boardVisible, setBoardVisible] = useState(false);
+  const [boardVisible, setBoardVisible] = useState(() => {
+    try {
+      return (
+        typeof window !== 'undefined' &&
+        !window.location.search.includes('view=dashboard') &&
+        window.localStorage.getItem('dotted.lastScreen.v1') === 'board'
+      );
+    } catch {
+      return false;
+    }
+  });
   const transitionTimersRef = useRef<number[]>([]);
 
 const STUDIO_TOUR_STEPS: TourStep[] = [
@@ -2131,8 +2161,8 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
               <span className={`h-1.5 w-1.5 rounded-full ${lighting === 'night' ? 'bg-[#A5B4FC]' : 'bg-[#F59E0B]'}`} />
               <span>
                 {lightingOverride
-                  ? `Manual · ${lighting === 'night' ? 'Night View' : 'Daylight'}`
-                  : `Auto · ${lighting === 'night' ? 'Night View' : 'Daylight'} (your local time)`}
+                  ? `Manual · ${lighting === 'night' ? 'Night View' : 'Daylight'} · ${localTimeLabel}`
+                  : `Auto · ${lighting === 'night' ? 'Night View' : 'Daylight'} · ${localTimeLabel}`}
               </span>
               {lightingOverride && (
                 <button
