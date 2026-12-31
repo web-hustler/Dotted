@@ -3,6 +3,26 @@ import { Check, MapPin, Mic, MousePointer2, Send, Square, X } from 'lucide-react
 import { awsApi, type AwsComment, type AwsLayer, type AwsPin, type AwsProject } from '@/lib/awsApi';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { DottedLoader } from '@/components/DottedLoader';
+import { OnboardingTour, type TourStep } from '@/components/OnboardingTour';
+
+const CLIENT_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Enter your name first',
+    description: 'No account needed. Add your name in the top bar so your designer knows who left each comment or pin.',
+  },
+  {
+    title: 'Drop numbered pins anywhere',
+    description: 'With Pin mode selected, click directly on any spot of a frame to point out an exact change.',
+  },
+  {
+    title: 'Text, tags & voice notes',
+    description: 'Use the review dock under each frame to send Note, Question, or Urgent feedback by text or a quick 2-minute audio clip.',
+  },
+  {
+    title: 'Approve & lock when ready',
+    description: 'Click Approve & Lock in the top right to confirm via emailed code and receive an immutable Approval Receipt.',
+  },
+];
 
 type CommentTag = 'note' | 'question' | 'urgent';
 
@@ -59,6 +79,7 @@ export function GuestReviewPage({ token }: { token: string }) {
   const [approveBusy, setApproveBusy] = useState(false);
   const [approveError, setApproveError] = useState<string | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [replayTour, setReplayTour] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -380,6 +401,14 @@ export function GuestReviewPage({ token }: { token: string }) {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setReplayTour(true)}
+            title="Show quick guide"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#24242B] bg-[#0A0A0B] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5]"
+          >
+            ?
+          </button>
           {!locked && (
             <>
               <div className="hidden sm:flex items-center rounded-lg border border-[#24242B] bg-[#0A0A0B] p-0.5">
@@ -900,6 +929,13 @@ export function GuestReviewPage({ token }: { token: string }) {
           </div>
         </div>
       )}
+      <OnboardingTour
+        storageKey="dotted.tour.client.v1"
+        label="Client guide"
+        steps={CLIENT_TOUR_STEPS}
+        forceOpen={replayTour}
+        onClose={() => setReplayTour(false)}
+      />
     </div>
   );
 }

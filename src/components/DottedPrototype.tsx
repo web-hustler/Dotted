@@ -3,6 +3,7 @@ import React, { Suspense, lazy, useState, useEffect, useRef, useMemo } from 'rea
 import { StudioDashboard } from './StudioDashboard';
 import { AwsAuthModal } from './AwsAuthModal';
 import { FigmaImportModal } from './FigmaImportModal';
+import { OnboardingTour, type TourStep } from './OnboardingTour';
 import { DottedLoader } from './DottedLoader';
 import { CommandPalette, type CommandItem } from './CommandPalette';
 import { validateArtworkUpload } from '@/lib/uploads';
@@ -600,7 +601,34 @@ export default function DottedPrototype() {
   const [boardVisible, setBoardVisible] = useState(false);
   const transitionTimersRef = useRef<number[]>([]);
 
-  const [version, setVersion] = useState('V2');
+const DESIGNER_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Your frames live on the left',
+    description: 'Every Figma frame or uploaded screen appears here by its real name with its open pin count.',
+    tip: 'Click any frame name to jump straight to it and highlight it on the canvas.',
+  },
+  {
+    title: 'Import Figma or upload screens',
+    description: 'Pull entire Figma files (all pages & frames as sharp 2x PNG snapshots) or upload PNG/JPG/WebP screens directly.',
+    tip: 'Snapshots stay locked to the version so approved designs never silently change.',
+  },
+  {
+    title: 'Pin feedback & bottom review dock',
+    description: 'Switch to Pin mode and click any spot on a frame to drop a numbered pin. Use the dock below each frame for tagged text notes and voice notes.',
+    tip: 'Press Space + drag (or use the Pan tool) to move around the endless canvas.',
+  },
+  {
+    title: 'Pins, tasks & conflicts rail',
+    description: 'Every pin, AI draft task, and conflict appears in the right sidebar so you can filter by reviewer, resolve, or delete cleanly.',
+  },
+  {
+    title: 'Share link & approval lock',
+    description: 'Create a no-login client review link from the Layers tab. When ready, clients approve with a verified email code and immutable receipt.',
+  },
+];
+
+  const [version, setVersion] = useState('V1');
+  const [replayTour, setReplayTour] = useState(false);
   const [isFlipping, setIsFlipping] = useState(false);
   const [tool, setTool] = useState<ToolMode>('pin');
   const [zoom, setZoom] = useState(0.92);
@@ -631,11 +659,13 @@ export default function DottedPrototype() {
     loadAwsSession() ? loadLocalState(STORAGE_KEYS.projects, [] as ProjectItem[]) : [],
   );
   const [pins, setPins] = useState<PinItem[]>(() =>
-    loadLocalState(STORAGE_KEYS.pins, INITIAL_PINS),
+    loadAwsSession() ? loadLocalState(STORAGE_KEYS.pins, [] as PinItem[]) : [],
   );
-  const [selectedPinId, setSelectedPinId] = useState('pin-1');
+  const [selectedPinId, setSelectedPinId] = useState('');
   const [comments, setComments] = useState<Record<ArtboardId, CommentItem[]>>(() =>
-    loadLocalState(STORAGE_KEYS.comments, INITIAL_COMMENTS),
+    loadAwsSession()
+      ? loadLocalState(STORAGE_KEYS.comments, { hero: [], cards: [], footer: [], uploaded: [] })
+      : { hero: [], cards: [], footer: [], uploaded: [] },
   );
   const [draftTexts, setDraftTexts] = useState<Record<ArtboardId, string>>(() =>
     loadLocalState(STORAGE_KEYS.drafts, { hero: '', cards: '', footer: '', uploaded: '' }),
@@ -658,7 +688,7 @@ export default function DottedPrototype() {
   }, [draftTexts]);
   const [recordingFor, setRecordingFor] = useState<ArtboardId | null>(null);
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
-  const [introPlaying, setIntroPlaying] = useState(false);
+
 
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('pins');
   const [showLeftPanel, setShowLeftPanel] = useState(true);
@@ -742,6 +772,7 @@ export default function DottedPrototype() {
       },
     [projects, activeProjectId],
   );
+  const hasV2 = activeProject.version === 'V2' || version === 'V2';
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -956,10 +987,34 @@ export default function DottedPrototype() {
     };
   }, [screen, showApproveModal, showReceipt, studioTransition]);
 
+  const allCanvasFrames = useMemo(() => {
+    const items: Array<{ id: ArtboardId; label: string; pageName?: string; kind: 'figma' | 'upload' | 'sample' }> = [];
+    importedLayers.forEach((l) => items.push({ id: l.id, label: l.name, pageName: l.pageName, kind: 'figma' }));
+    if (uploadedPreviewUrl) items.push({ id: 'uploaded', label: 'Uploaded Artwork', kind: 'upload' });
+    if (showSamples) ARTBOARDS.forEach((b) => items.push({ id: b.id, label: b.label, kind: 'sample' }));
+    return items;
+  }, [importedLayers, uploadedPreviewUrl, showSamples]);
+
+  const getFrameLabel = (artboardId: ArtboardId) => {
+    const fig = importedLayers.find((l) => l.id === artboardId);
+    if (fig) return fig.name;
+    if (artboardId === 'uploaded') return 'Uploaded Artwork';
+    const sample = ARTBOARDS.find((b) => b.id === artboardId);
+    return sample ? sample.label : artboardId;
+  };
+
   const focusFrameOnCanvas = (frameId: ArtboardId) => {
     setActiveFrameId(frameId);
-    const offsets: Record<ArtboardId, number> = { hero: 360, cards: 0, footer: -360, uploaded: -680 };
-    setCanvasPan({ x: offsets[frameId], y: 0 });
+    const idx = allCanvasFrames.findIndex((f) => f.id === frameId);
+    if (idx >= 0) {
+      const center = (allCanvasFrames.length - 1) / 2;
+      const offset = Math.round((center - idx) * 390);
+      setCanvasPan({ x: offset, y: 0 });
+      setZoom(0.95);
+      return;
+    }
+    const fallbackOffsets: Record<string, number> = { hero: 360, cards: 0, footer: -360, uploaded: -680 };
+    setCanvasPan({ x: fallbackOffsets[frameId] ?? 0, y: 0 });
     setZoom(1.0);
   };
 
@@ -1954,7 +2009,7 @@ export default function DottedPrototype() {
             }`}
         >
           <header className="h-12 shrink-0 border-b border-[#26262E] bg-[#16161A] px-4 flex items-center justify-between gap-4 z-30">
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => {
@@ -1973,46 +2028,66 @@ export default function DottedPrototype() {
                 {role === 'designer' ? 'Back to dashboard' : 'Back to studio'}
               </button>
               <span className="h-4 w-px bg-[#2C2C36]" />
-              <span className="text-xs font-medium truncate text-[#F4F4F5]">{activeProject.title}</span>
-              <span className="hidden xl:inline font-mono text-[10px] px-2 py-0.5 rounded bg-[#202028] border border-[#2C2C36] text-[#A5B4FC]">
+              <span className="text-[13px] font-medium truncate text-[#F4F4F5]">{activeProject.title}</span>
+
+              {/* Version badge / switcher grouped beside the project name */}
+              {hasV2 ? (
+                <div className="flex items-center rounded-md bg-[#0E0E12] border border-[#26262E] p-0.5">
+                  {['V1', 'V2'].map((v) => (
+                    <button
+                      key={v}
+                      onClick={() => switchVersion(v)}
+                      className={`px-2 py-0.5 rounded font-mono text-[10.5px] transition ${version === v
+                        ? 'bg-[#23232C] text-[#F4F4F5]'
+                        : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                        }`}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span className="rounded-md bg-[#0E0E12] border border-[#26262E] px-2 py-0.5 font-mono text-[10.5px] text-[#A5B4FC]">
+                  {version}
+                </span>
+              )}
+
+              <span className="hidden xl:inline font-mono text-[10.5px] px-2 py-0.5 rounded bg-[#202028] border border-[#2C2C36] text-[#A1A1AA]">
                 {waiveRevision
                   ? `Waived (${waiverNote})`
                   : revisionsRemaining === 0
                     ? 'Included revisions used'
                     : `${revisionsRemaining} of ${revisionLimit} revisions left`}
               </span>
-            </div>
 
-            <div className="flex items-center gap-2.5">
-              <div className="flex items-center rounded-md bg-[#0E0E12] border border-[#26262E] p-0.5">
-                {['V1', 'V2'].map((v) => (
-                  <button
-                    key={v}
-                    onClick={() => switchVersion(v)}
-                    className={`px-2.5 py-0.5 rounded font-mono text-[11px] transition ${version === v
-                      ? 'bg-[#23232C] text-[#F4F4F5]'
-                      : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
-                      }`}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                onClick={() => {
-                  setIntroPlaying((p) => !p);
-                  showToast(introPlaying ? 'Paused designer intro' : 'Playing designer intro (0:24)');
-                }}
-                className="px-2.5 py-1 rounded-md bg-[#1E1E24] border border-[#2C2C36] text-[11px] flex items-center gap-1.5 text-[#D4D4D8] hover:text-white"
-              >
-                <Icon d={introPlaying ? ICONS.pause : ICONS.play} className="w-3 h-3 text-[#A5B4FC]" />
-                <span>Intro</span>
-                <span className="font-mono text-[10px] text-[#71717A]">0:24</span>
-              </button>
+              {/* Intro audio control appears only once at least one frame exists */}
+              {allCanvasFrames.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstId = allCanvasFrames[0].id;
+                    focusFrameOnCanvas(firstId);
+                    void toggleVoiceRecord(firstId);
+                    showToast('Record an intro voice note using the mic button below the frame.');
+                  }}
+                  title="Record an intro voice note for your client"
+                  className="hidden md:inline-flex px-2.5 py-1 rounded-md bg-[#1E1E24] border border-[#2C2C36] text-[11px] items-center gap-1.5 text-[#D4D4D8] hover:border-[#6366F1]/50 hover:text-white transition"
+                >
+                  <Icon d={ICONS.mic} className="w-3 h-3 text-[#A5B4FC]" />
+                  <span>Add intro note</span>
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setReplayTour(true)}
+                title="Show quick guide"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#1E1E24] border border-[#2C2C36] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5]"
+              >
+                ?
+              </button>
               <button
                 type="button"
                 onClick={() => setCmdOpen(true)}
@@ -2054,14 +2129,17 @@ export default function DottedPrototype() {
             {role === 'designer' && showLeftPanel && (
               <aside className="w-[216px] shrink-0 border-r border-[#26262E] bg-[#16161A] flex flex-col overflow-hidden text-xs select-none">
                 <div className="px-3.5 py-2.5 border-b border-[#26262E]">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A] mb-2">
-                    Pages
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#71717A] mb-2">
+                    Versions
                   </p>
                   <div className="space-y-0.5">
-                    {([
-                      { id: 'V2', label: 'V2 · Current' },
-                      { id: 'V1', label: 'V1 · First Draft' },
-                    ]).map((pg) => (
+                    {(hasV2
+                      ? [
+                          { id: 'V2', label: 'V2 · Current' },
+                          { id: 'V1', label: 'V1 · First Draft' },
+                        ]
+                      : [{ id: 'V1', label: 'V1 · First Draft' }]
+                    ).map((pg) => (
                       <button
                         key={pg.id}
                         type="button"
@@ -2079,31 +2157,39 @@ export default function DottedPrototype() {
                 </div>
 
                 <div className="flex-1 overflow-y-auto px-3.5 py-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A] mb-2">
-                    Frames
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#71717A] mb-2">
+                    Frames ({allCanvasFrames.length})
                   </p>
-                  <div className="space-y-0.5">
-                    {ARTBOARDS.map((b) => {
-                      const count = pins.filter((p) => p.artboardId === b.id).length;
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => focusFrameOnCanvas(b.id)}
-                          className={`w-full flex items-center justify-between px-2 py-1.5 rounded-md text-left transition ${activeFrameId === b.id
-                            ? 'bg-[#4F46E5]/15 text-[#A5B4FC] border border-[#6366F1]/30'
-                            : 'text-[#A1A1AA] border border-transparent hover:bg-[#1E1E24] hover:text-[#F4F4F5]'
-                            }`}
-                        >
-                          <span className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono opacity-75">#</span>
-                            <span className="font-medium">{b.label}</span>
-                          </span>
-                          <span className="font-mono text-[10px] text-[#71717A]">{count}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {allCanvasFrames.length === 0 ? (
+                    <p className="px-1 text-[11px] leading-relaxed text-[#71717A]">
+                      No frames yet. Import from Figma or upload a screen.
+                    </p>
+                  ) : (
+                    <div className="space-y-0.5">
+                      {allCanvasFrames.map((f) => {
+                        const count = pins.filter((p) => p.artboardId === f.id).length;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => focusFrameOnCanvas(f.id)}
+                            className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left transition ${activeFrameId === f.id
+                              ? 'bg-[#4F46E5]/15 text-[#A5B4FC] border border-[#6366F1]/40'
+                              : 'text-[#A1A1AA] border border-transparent hover:bg-[#1E1E24] hover:text-[#F4F4F5]'
+                              }`}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span className="text-[10px] font-mono opacity-75 shrink-0">#</span>
+                              <span className="font-medium truncate" title={f.pageName ? `${f.pageName} · ${f.label}` : f.label}>
+                                {f.label}
+                              </span>
+                            </span>
+                            <span className="font-mono text-[10px] text-[#71717A] shrink-0">{count}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <div className="px-3 py-2 border-t border-[#26262E] flex items-center justify-between gap-2">
@@ -3160,20 +3246,31 @@ export default function DottedPrototype() {
                       )}
                     </div>
                   )}
+                  {sidebarTab === 'pins' && filteredPins.length === 0 && (
+                    <div className="rounded-xl border border-dashed border-[#24242B] bg-[#0A0A0B]/70 px-4 py-8 text-center">
+                      <p className="text-xs font-medium text-[#D4D4D8]">No pins yet</p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#71717A]">
+                        Select Pin mode in the bottom bar and click any spot on a frame.
+                      </p>
+                    </div>
+                  )}
                   {sidebarTab === 'pins' &&
                     filteredPins.map((pin) => (
                       <div
                         key={pin.id}
-                        onClick={() => setSelectedPinId(pin.id)}
-                        className={`rounded-xl p-3 border cursor-pointer ${selectedPinId === pin.id
-                          ? 'bg-[#1A1A1F] border-[#3F3F4A]'
-                          : 'bg-[#0A0A0B] border-[#24242B]'
+                        onClick={() => {
+                          setSelectedPinId(pin.id);
+                          focusFrameOnCanvas(pin.artboardId);
+                        }}
+                        className={`rounded-xl p-3 border cursor-pointer transition ${selectedPinId === pin.id
+                          ? 'bg-[#1A1A1F] border-[#6366F1]/50'
+                          : 'bg-[#0A0A0B] border-[#24242B] hover:border-[#3F3F4A]'
                           }`}
                       >
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <div className="flex items-center gap-2 min-w-0">
                             <span
-                              className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${pin.status === 'resolved'
+                              className={`w-5 h-5 shrink-0 rounded-full text-[10px] font-bold flex items-center justify-center ${pin.status === 'resolved'
                                 ? 'bg-[#10B981] text-[#0A0A0B]'
                                 : pin.status === 'conflict'
                                   ? 'bg-[#EF4444] text-white'
@@ -3182,10 +3279,10 @@ export default function DottedPrototype() {
                             >
                               {pin.status === 'resolved' ? '✓' : pin.num}
                             </span>
-                            <span className="text-xs font-medium">{pin.author}</span>
+                            <span className="text-xs font-medium truncate">{pin.author}</span>
                           </div>
-                          <span className="font-mono text-[10px] text-[#A1A1AA] uppercase">
-                            {pin.artboardId}
+                          <span className="font-mono text-[10px] text-[#A5B4FC] truncate max-w-[110px]" title={getFrameLabel(pin.artboardId)}>
+                            {getFrameLabel(pin.artboardId)}
                           </span>
                         </div>
                         <p className="text-xs text-[#D4D4D8]">{pin.text}</p>
@@ -3544,9 +3641,19 @@ export default function DottedPrototype() {
         onClose={() => setFigmaModalOpen(false)}
         onImported={(layers, fileName) => {
           setImportedLayers((prev) => [...prev, ...layers]);
+          if (layers[0]) setActiveFrameId(layers[0].id);
           showToast(`Imported ${layers.length} frame${layers.length === 1 ? '' : 's'} from ${fileName}.`);
         }}
       />
+      {screen === 'board' && role === 'designer' && (
+        <OnboardingTour
+          storageKey="dotted.tour.designer.v1"
+          label="Quick tour"
+          steps={DESIGNER_TOUR_STEPS}
+          forceOpen={replayTour}
+          onClose={() => setReplayTour(false)}
+        />
+      )}
     </div>
   );
 }
