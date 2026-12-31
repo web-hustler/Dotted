@@ -382,7 +382,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const params = new URLSearchParams({
       client_id: cfg.clientId,
       redirect_uri: cfg.redirectUri,
-      scope: 'files:read',
+      scope: 'file_content:read',
       state: rawState,
       response_type: 'code',
     });

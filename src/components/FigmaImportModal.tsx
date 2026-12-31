@@ -178,7 +178,7 @@ export function FigmaImportModal({ open, projectId, onClose, onImported }: Figma
                 </div>
                 <p className="mt-1 text-[11px] text-[#A1A1AA]">
                   {status?.connected
-                    ? 'Read-only access (files:read). Tokens stay encrypted on the server.'
+                    ? 'Read-only access (file_content:read). Tokens stay encrypted on the server.'
                     : status?.configured
                       ? 'Each designer connects their own Figma account via OAuth.'
                       : 'Add /dotted/FIGMA_CLIENT_ID, /dotted/FIGMA_CLIENT_SECRET, and /dotted/FIGMA_REDIRECT_URI in AWS SSM.'}

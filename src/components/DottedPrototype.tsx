@@ -621,7 +621,7 @@ export default function DottedPrototype() {
   const [pendingPinText, setPendingPinText] = useState('');
 
   const [projects, setProjects] = useState<ProjectItem[]>(() =>
-    loadLocalState(STORAGE_KEYS.projects, INITIAL_PROJECTS),
+    loadAwsSession() ? loadLocalState(STORAGE_KEYS.projects, [] as ProjectItem[]) : [],
   );
   const [pins, setPins] = useState<PinItem[]>(() =>
     loadLocalState(STORAGE_KEYS.pins, INITIAL_PINS),
@@ -718,8 +718,21 @@ export default function DottedPrototype() {
   const recordStartRef = useRef<number>(0);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
 
-  const activeProject = useMemo(
-    () => projects.find((p) => p.id === activeProjectId) || projects[0],
+  const activeProject = useMemo<ProjectItem>(
+    () =>
+      projects.find((p) => p.id === activeProjectId) ||
+      projects[0] || {
+        id: 'empty',
+        title: 'Dotted Studio',
+        client: '',
+        status: 'needs-you',
+        version: 'V1',
+        openPins: 0,
+        revisionsUsed: 0,
+        revisionsLimit: 2,
+        updatedAt: 'Now',
+        accent: '#6366F1',
+      },
     [projects, activeProjectId],
   );
 
@@ -1727,10 +1740,11 @@ export default function DottedPrototype() {
           onSignOut={() => {
             signOutDesigner();
             setAwsSession(null);
-            setProjects(loadLocalState(STORAGE_KEYS.projects, INITIAL_PROJECTS));
-            setPins(loadLocalState(STORAGE_KEYS.pins, INITIAL_PINS));
-            setComments(loadLocalState(STORAGE_KEYS.comments, INITIAL_COMMENTS));
-            showToast('Signed out of AWS (local mode active)');
+            setProjects([]);
+            setPins([]);
+            setComments({ hero: [], cards: [], footer: [], uploaded: [] });
+            setImportedLayers([]);
+            showToast('Signed out');
           }}
           onToggleArchive={(id, archived) => {
             void handleAwsToggleArchive(id, archived);
@@ -1789,28 +1803,6 @@ export default function DottedPrototype() {
             </div>
 
             <div className="flex items-center gap-2 pointer-events-auto">
-              {/* Designer / Client role toggle moved into top bar */}
-              <div
-                role="group"
-                aria-label="View mode"
-                className="flex items-center gap-0.5 rounded-full bg-white/80 border border-black/10 p-0.5 backdrop-blur-md shadow-sm"
-              >
-                {(['designer', 'client'] as RoleMode[]).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={role === r}
-                    onClick={() => handleRoleToggle(r)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-medium capitalize transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${role === r
-                      ? 'bg-[#18181B] text-white shadow-sm'
-                      : 'text-[#52525B] hover:text-[#18181B]'
-                      }`}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-
               {/* Lighting dropdown menu (adapts cleanly to Night dark mode) */}
               <div ref={lightingMenuRef} className="relative">
                 <button
