@@ -604,14 +604,35 @@ export default function DottedPrototype() {
 const STUDIO_TOUR_STEPS: TourStep[] = [
   {
     title: 'Welcome to Dotted Studio',
-    description: 'Explore the 3D studio room with your mouse. Walk around, sit on chairs, open the glass doors, or check out the library books.',
-    tip: 'Click the silver Mac Studio Display on the desk to open your Dashboard.',
+    description: 'This is your interactive 3D architectural studio. Move your mouse to look around and get a calm overview of the workspace before jumping into projects.',
+    tip: 'Hover over objects in the room. Interactive items highlight and show an action badge.',
+  },
+  {
+    title: 'Move around & open glass doors',
+    description: 'Walk freely across the ground floor and mezzanine. Click the hinged glass doors to swing them open and step inside the Design Workroom (dual studio monitors) or the Conference Room.',
+  },
+  {
+    title: 'Sit anywhere & look 360°',
+    description: 'Click any chair, sofa, bench, or ottoman to take a seat. While seated, you can turn your view in every direction around the room.',
+  },
+  {
+    title: 'Pick up & read library books',
+    description: 'Head to the rear three-shelf Client Library. Click any book on the shelves to pick it up, open it, and read through its notes.',
+  },
+  {
+    title: 'Interact with lamps & studio details',
+    description: 'Click the reception desk lamp and other studio props to toggle them. Watch the daylight sun rays, drifting dust motes, and varied potted plants across the room.',
   },
   {
     title: 'Switch Daylight & Night View',
-    description: 'Toggle between natural sunlit Daylight (with sun-angle slider) and dark interactive Night View.',
+    description: 'Use this lighting menu to switch between sunlit Daylight (with an 8 AM to 5 PM sun-angle slider and interactive ground smoke) and full dark Night View where your mouse acts as a soft light source across both floors.',
     target: '[data-tour="studio-lighting"]',
     preferredSide: 'bottom',
+  },
+  {
+    title: 'Open your Dashboard on the Mac display',
+    description: 'Whenever you are ready to manage projects, import Figma frames, or review client feedback, click the silver Mac Studio Display on the desk to open your Dashboard.',
+    tip: 'Click the ? icon in the top bar anytime to replay this guide.',
   },
 ];
 
