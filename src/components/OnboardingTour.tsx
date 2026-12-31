@@ -217,14 +217,14 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
       role="dialog"
       aria-modal="true"
       aria-label={`${label} guide`}
-      className="fixed inset-0 z-50"
+      className="pointer-events-none fixed inset-0 z-50"
     >
       {/* True 4-panel blurred overlay so the highlighted feature stays 100% sharp & bright */}
       {spot ? (
         <>
           <div
             onClick={finish}
-            className="fixed left-0 right-0 top-0 transition-all duration-300"
+            className="pointer-events-auto fixed left-0 right-0 top-0 transition-all duration-300"
             style={{
               height: spot.top,
               backgroundColor: 'rgba(5, 5, 8, 0.72)',
@@ -234,7 +234,7 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
           />
           <div
             onClick={finish}
-            className="fixed bottom-0 left-0 right-0 transition-all duration-300"
+            className="pointer-events-auto fixed bottom-0 left-0 right-0 transition-all duration-300"
             style={{
               top: spot.top + spot.height,
               backgroundColor: 'rgba(5, 5, 8, 0.72)',
@@ -244,7 +244,7 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
           />
           <div
             onClick={finish}
-            className="fixed left-0 transition-all duration-300"
+            className="pointer-events-auto fixed left-0 transition-all duration-300"
             style={{
               top: spot.top,
               height: spot.height,
@@ -256,7 +256,7 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
           />
           <div
             onClick={finish}
-            className="fixed right-0 transition-all duration-300"
+            className="pointer-events-auto fixed right-0 transition-all duration-300"
             style={{
               top: spot.top,
               height: spot.height,
@@ -281,7 +281,7 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
       ) : clearScene ? null : (
         <div
           onClick={finish}
-          className="fixed inset-0 transition-all duration-300"
+          className="pointer-events-auto fixed inset-0 transition-all duration-300"
           style={{
             backgroundColor: 'rgba(5, 5, 8, 0.72)',
             backdropFilter: 'blur(12px)',
@@ -298,7 +298,7 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
           backgroundColor: isLight ? '#FFFFFF' : '#181820',
           opacity: 1,
         }}
-        className={`fixed z-10 rounded-2xl border p-6 transition-all duration-300 ease-out ${
+        className={`pointer-events-auto fixed z-10 rounded-2xl border p-6 transition-all duration-300 ease-out ${
           isLight
             ? 'border-black/10 text-[#18181B] shadow-[0_24px_64px_rgba(0,0,0,0.22)]'
             : 'border-[#343446] text-[#F4F4F5] shadow-[0_32px_96px_rgba(0,0,0,0.9)]'
