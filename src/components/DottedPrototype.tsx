@@ -3844,7 +3844,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
             setStudioTourStep(idx);
             if (idx === 5) {
               setLightingMenuOpen(true);
-            } else {
+            } else if (idx !== null) {
               setLightingMenuOpen(false);
             }
           }}

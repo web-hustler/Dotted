@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 export interface TourStep {
@@ -39,6 +39,8 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<RectBox | null>(null);
+  const onStepChangeRef = useRef(onStepChange);
+  onStepChangeRef.current = onStepChange;
 
   useEffect(() => {
     if (forceOpen) {
@@ -81,11 +83,8 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
   }, [open, index, steps]);
 
   useEffect(() => {
-    if (!open) {
-      onStepChange?.(null);
-      return;
-    }
-    onStepChange?.(index);
+    if (!open) return;
+    onStepChangeRef.current?.(index);
     const raf = window.requestAnimationFrame(measureTarget);
     const t = window.setTimeout(measureTarget, 120);
     window.addEventListener('resize', measureTarget);
