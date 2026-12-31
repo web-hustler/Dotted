@@ -183,6 +183,16 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
     return { top, left, width: CARD_W };
   };
 
+  const pad = 6;
+  const spot = targetRect
+    ? {
+        top: Math.max(0, targetRect.top - pad),
+        left: Math.max(0, targetRect.left - pad),
+        width: targetRect.width + pad * 2,
+        height: targetRect.height + pad * 2,
+      }
+    : null;
+
   return (
     <div
       role="dialog"
@@ -190,34 +200,56 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
       aria-label={`${label} guide`}
       className="fixed inset-0 z-50"
     >
-      {/* Dimmed backdrop click catcher */}
-      <div
-        onClick={finish}
-        className={`absolute inset-0 transition-all duration-300 ${
-          targetRect ? 'bg-transparent' : 'bg-black/55 backdrop-blur-md'
-        }`}
-      />
-
-      {/* Spotlight cutout around the real UI element */}
-      {targetRect && (
+      {/* True 4-panel blurred overlay so the highlighted feature stays 100% sharp & bright */}
+      {spot ? (
+        <>
+          <div
+            onClick={finish}
+            className="fixed left-0 right-0 top-0 bg-black/60 backdrop-blur-sm transition-all duration-300"
+            style={{ height: spot.top }}
+          />
+          <div
+            onClick={finish}
+            className="fixed bottom-0 left-0 right-0 bg-black/60 backdrop-blur-sm transition-all duration-300"
+            style={{ top: spot.top + spot.height }}
+          />
+          <div
+            onClick={finish}
+            className="fixed left-0 bg-black/60 backdrop-blur-sm transition-all duration-300"
+            style={{ top: spot.top, height: spot.height, width: spot.left }}
+          />
+          <div
+            onClick={finish}
+            className="fixed right-0 bg-black/60 backdrop-blur-sm transition-all duration-300"
+            style={{ top: spot.top, height: spot.height, left: spot.left + spot.width }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed rounded-xl border-2 border-[#6366F1] transition-all duration-300 ease-out"
+            style={{
+              top: spot.top,
+              left: spot.left,
+              width: spot.width,
+              height: spot.height,
+              boxShadow: '0 0 0 4px rgba(99, 102, 241, 0.28)',
+            }}
+          />
+        </>
+      ) : (
         <div
-          aria-hidden="true"
-          className="pointer-events-none fixed rounded-xl border-2 border-[#6366F1] transition-all duration-300 ease-out"
-          style={{
-            top: targetRect.top - 6,
-            left: targetRect.left - 6,
-            width: targetRect.width + 12,
-            height: targetRect.height + 12,
-            boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.58), 0 0 0 4px rgba(99, 102, 241, 0.25)',
-          }}
+          onClick={finish}
+          className="fixed inset-0 bg-black/60 backdrop-blur-md transition-all duration-300"
         />
       )}
 
-      {/* Spacious tour card positioned right beside the highlighted element */}
+      {/* Solid opaque tour dialog box positioned cleanly beside the highlighted element */}
       <div
         onClick={(e) => e.stopPropagation()}
-        style={computeCardStyle()}
-        className="fixed rounded-2xl border border-[#2E2E3B] bg-[#141419]/98 p-6 text-[#F4F4F5] shadow-[0_28px_80px_rgba(0,0,0,0.75)] transition-all duration-300 ease-out"
+        style={{
+          ...computeCardStyle(),
+          backgroundColor: '#16161D',
+        }}
+        className="fixed z-10 rounded-2xl border border-[#323242] p-6 text-[#F4F4F5] shadow-[0_30px_90px_rgba(0,0,0,0.85)] transition-all duration-300 ease-out"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
