@@ -205,23 +205,47 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
         <>
           <div
             onClick={finish}
-            className="fixed left-0 right-0 top-0 bg-black/60 backdrop-blur-sm transition-all duration-300"
-            style={{ height: spot.top }}
+            className="fixed left-0 right-0 top-0 transition-all duration-300"
+            style={{
+              height: spot.top,
+              backgroundColor: 'rgba(5, 5, 8, 0.72)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+            }}
           />
           <div
             onClick={finish}
-            className="fixed bottom-0 left-0 right-0 bg-black/60 backdrop-blur-sm transition-all duration-300"
-            style={{ top: spot.top + spot.height }}
+            className="fixed bottom-0 left-0 right-0 transition-all duration-300"
+            style={{
+              top: spot.top + spot.height,
+              backgroundColor: 'rgba(5, 5, 8, 0.72)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+            }}
           />
           <div
             onClick={finish}
-            className="fixed left-0 bg-black/60 backdrop-blur-sm transition-all duration-300"
-            style={{ top: spot.top, height: spot.height, width: spot.left }}
+            className="fixed left-0 transition-all duration-300"
+            style={{
+              top: spot.top,
+              height: spot.height,
+              width: spot.left,
+              backgroundColor: 'rgba(5, 5, 8, 0.72)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+            }}
           />
           <div
             onClick={finish}
-            className="fixed right-0 bg-black/60 backdrop-blur-sm transition-all duration-300"
-            style={{ top: spot.top, height: spot.height, left: spot.left + spot.width }}
+            className="fixed right-0 transition-all duration-300"
+            style={{
+              top: spot.top,
+              height: spot.height,
+              left: spot.left + spot.width,
+              backgroundColor: 'rgba(5, 5, 8, 0.72)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+            }}
           />
           <div
             aria-hidden="true"
@@ -231,14 +255,19 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
               left: spot.left,
               width: spot.width,
               height: spot.height,
-              boxShadow: '0 0 0 4px rgba(99, 102, 241, 0.28)',
+              boxShadow: '0 0 0 4px rgba(99, 102, 241, 0.35)',
             }}
           />
         </>
       ) : (
         <div
           onClick={finish}
-          className="fixed inset-0 bg-black/60 backdrop-blur-md transition-all duration-300"
+          className="fixed inset-0 transition-all duration-300"
+          style={{
+            backgroundColor: 'rgba(5, 5, 8, 0.72)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+          }}
         />
       )}
 
@@ -247,9 +276,10 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
         onClick={(e) => e.stopPropagation()}
         style={{
           ...computeCardStyle(),
-          backgroundColor: '#16161D',
+          backgroundColor: '#181820',
+          opacity: 1,
         }}
-        className="fixed z-10 rounded-2xl border border-[#323242] p-6 text-[#F4F4F5] shadow-[0_30px_90px_rgba(0,0,0,0.85)] transition-all duration-300 ease-out"
+        className="fixed z-10 rounded-2xl border border-[#343446] p-6 text-[#F4F4F5] shadow-[0_32px_96px_rgba(0,0,0,0.9)] transition-all duration-300 ease-out"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
