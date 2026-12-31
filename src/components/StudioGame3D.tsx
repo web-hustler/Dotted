@@ -1312,9 +1312,21 @@ function StudioWorld({
     [onSitChange],
   );
 
-  // Smoothly fly the 3D camera directly to each live tour stop
+  // Smoothly fly the 3D camera directly to each live tour stop,
+  // and glide back to the default studio overview when the tour ends.
+  const prevTourStepRef = useRef<number | null>(null);
   useEffect(() => {
-    if (tourStep === null || tourStep === undefined) return;
+    if (tourStep === null || tourStep === undefined) {
+      if (prevTourStepRef.current !== null) {
+        roomGoalRef.current = {
+          pos: new THREE.Vector3(...DEFAULT_CAM_POS),
+          target: new THREE.Vector3(...DEFAULT_CAM_TARGET),
+        };
+      }
+      prevTourStepRef.current = null;
+      return;
+    }
+    prevTourStepRef.current = tourStep;
     const stops: Array<{ pos: [number, number, number]; target: [number, number, number] }> = [
       { pos: DEFAULT_CAM_POS, target: DEFAULT_CAM_TARGET },          // 0: Welcome overview
       { pos: [0.4, 2.35, -3.2], target: [0.4, 2.0, -9.9] },         // 1: Glass doors
