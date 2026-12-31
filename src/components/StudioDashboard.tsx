@@ -16,6 +16,8 @@ import {
   Link2,
   List,
   Lock,
+  MoreHorizontal,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -68,6 +70,9 @@ interface StudioDashboardProps {
   onOpenAuth: () => void;
   onSignOut: () => void;
   onToggleArchive?: (projectId: string, archived: boolean) => void;
+  onRenameProject?: (projectId: string, title: string) => void;
+  onDuplicateProject?: (projectId: string) => void;
+  onDeleteProject?: (projectId: string) => void;
   onCopyShareLink?: (projectId: string) => void;
   onCreateProject: (proj: DashboardProject) => void;
   onOpenStudio: (projectId: string) => void;
@@ -146,6 +151,9 @@ export function StudioDashboard({
   onOpenAuth,
   onSignOut,
   onToggleArchive,
+  onRenameProject,
+  onDuplicateProject,
+  onDeleteProject,
   onCopyShareLink,
   onCreateProject,
   onOpenStudio,
@@ -158,6 +166,10 @@ export function StudioDashboard({
   const [sortBy, setSortBy] = useState<DashSort>('updated');
   const [viewMode, setViewMode] = useState<'board' | 'list' | 'bulk'>('board');
   const [showArchived, setShowArchived] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<DashboardProject | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<DashboardProject | null>(null);
   const [archivedIds, setArchivedIds] = useState<string[]>(() =>
     loadLocalState(STORAGE_KEYS.archivedProjects, []),
   );
@@ -244,6 +256,7 @@ export function StudioDashboard({
       willArchive ? [...prev, projectId] : prev.filter((id) => id !== projectId),
     );
     if (selectedProjectId === projectId) setSelectedProjectId(null);
+    setOpenMenuId(null);
     onToggleArchive?.(projectId, willArchive);
     if (!onToggleArchive) {
       onToast(willArchive ? 'Archived project' : 'Restored project from archive');
@@ -626,9 +639,42 @@ export function StudioDashboard({
                                 <h3 className="truncate text-xs font-semibold text-[#F4F4F5]">{proj.title}</h3>
                                 <p className="text-[11px] text-[#71717A]">{proj.client} · {proj.version}</p>
                               </div>
-                              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${colMeta.badgeCls}`}>
-                                {colMeta.badgeText}
-                              </span>
+                              <div className="relative flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${colMeta.badgeCls}`}>
+                                  {colMeta.badgeText}
+                                </span>
+                                <button
+                                  type="button"
+                                  aria-label="Project options"
+                                  onClick={() => setOpenMenuId((cur) => (cur === proj.id ? null : proj.id))}
+                                  className="rounded-md p-1 text-[#71717A] hover:bg-[#1E1E26] hover:text-[#F4F4F5]"
+                                >
+                                  <MoreHorizontal className="h-3.5 w-3.5" />
+                                </button>
+                                {openMenuId === proj.id && (
+                                  <div className="absolute right-0 top-7 z-40 w-48 rounded-xl border border-[#2C2C38] bg-[#16161C] p-1 shadow-2xl">
+                                    <button type="button" onClick={() => { setOpenMenuId(null); onOpenBoard(proj.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A5B4FC]" /> Open canvas
+                                    </button>
+                                    <button type="button" onClick={() => { setOpenMenuId(null); handleCopyLink(proj.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                      <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" /> Copy client link
+                                    </button>
+                                    <button type="button" onClick={() => { setOpenMenuId(null); setRenameValue(proj.title); setRenameTarget(proj); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                      <Pencil className="h-3.5 w-3.5 text-[#A1A1AA]" /> Rename project
+                                    </button>
+                                    <button type="button" onClick={() => { setOpenMenuId(null); onDuplicateProject?.(proj.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                      <Plus className="h-3.5 w-3.5 text-[#A1A1AA]" /> Duplicate project
+                                    </button>
+                                    <button type="button" onClick={() => toggleArchive(proj.id)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                      <Archive className="h-3.5 w-3.5 text-[#A1A1AA]" /> {archivedIds.includes(proj.id) ? 'Restore project' : 'Archive project'}
+                                    </button>
+                                    <div className="my-1 h-px bg-[#24242B]" />
+                                    <button type="button" onClick={() => { setOpenMenuId(null); setDeleteTarget(proj); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#FCA5A5] hover:bg-[#EF4444]/15">
+                                      <Trash2 className="h-3.5 w-3.5 text-[#EF4444]" /> Delete project
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           </article>
                         );
@@ -703,7 +749,7 @@ export function StudioDashboard({
                                     </div>
                                   </div>
                                   <div
-                                    className="flex items-center gap-0.5"
+                                    className="relative flex items-center gap-0.5"
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <button
@@ -726,6 +772,41 @@ export function StudioDashboard({
                                     >
                                       <Info className="h-3.5 w-3.5" />
                                     </button>
+                                    <button
+                                      type="button"
+                                      aria-label="Project options"
+                                      title="More options"
+                                      onClick={() => setOpenMenuId((cur) => (cur === proj.id ? null : proj.id))}
+                                      className="rounded-md p-1 text-[#71717A] hover:bg-[#1E1E26] hover:text-[#F4F4F5]"
+                                    >
+                                      <MoreHorizontal className="h-3.5 w-3.5" />
+                                    </button>
+                                    {openMenuId === proj.id && (
+                                      <div className="absolute right-0 top-7 z-40 w-48 rounded-xl border border-[#2C2C38] bg-[#16161C] p-1 shadow-2xl">
+                                        <button type="button" onClick={() => { setOpenMenuId(null); onOpenBoard(proj.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                          <ArrowUpRight className="h-3.5 w-3.5 text-[#A5B4FC]" /> Open canvas
+                                        </button>
+                                        <button type="button" onClick={() => { setOpenMenuId(null); handleCopyLink(proj.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                          <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" /> Copy client link
+                                        </button>
+                                        <button type="button" onClick={() => { setOpenMenuId(null); setRenameValue(proj.title); setRenameTarget(proj); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                          <Pencil className="h-3.5 w-3.5 text-[#A1A1AA]" /> Rename project
+                                        </button>
+                                        <button type="button" onClick={() => { setOpenMenuId(null); onDuplicateProject?.(proj.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                          <Plus className="h-3.5 w-3.5 text-[#A1A1AA]" /> Duplicate project
+                                        </button>
+                                        <button type="button" onClick={() => { setOpenMenuId(null); setSelectedProjectId(proj.id); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                          <Info className="h-3.5 w-3.5 text-[#A1A1AA]" /> Project details
+                                        </button>
+                                        <button type="button" onClick={() => toggleArchive(proj.id)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#E4E4E7] hover:bg-[#22222B]">
+                                          <Archive className="h-3.5 w-3.5 text-[#A1A1AA]" /> {archivedIds.includes(proj.id) ? 'Restore project' : 'Archive project'}
+                                        </button>
+                                        <div className="my-1 h-px bg-[#24242B]" />
+                                        <button type="button" onClick={() => { setOpenMenuId(null); setDeleteTarget(proj); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#FCA5A5] hover:bg-[#EF4444]/15">
+                                          <Trash2 className="h-3.5 w-3.5 text-[#EF4444]" /> Delete project
+                                        </button>
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
 
@@ -1123,6 +1204,95 @@ export function StudioDashboard({
       )}
 
       {/* + New Project Modal */}
+      {/* Rename project modal */}
+      {renameTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Rename project"
+          onClick={() => setRenameTarget(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const trimmed = renameValue.trim();
+              if (!trimmed) return;
+              onRenameProject?.(renameTarget.id, trimmed);
+              setRenameTarget(null);
+            }}
+            className="w-full max-w-sm rounded-2xl border border-[#24242B] bg-[#121215] p-5 text-[#F4F4F5] shadow-2xl space-y-3"
+          >
+            <h2 className="text-sm font-semibold">Rename project</h2>
+            <input
+              type="text"
+              autoFocus
+              required
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              className="h-9 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] px-3 text-xs text-[#F4F4F5] focus:border-[#6366F1] focus:outline-none"
+            />
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setRenameTarget(null)}
+                className="rounded-lg border border-[#24242B] px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-[#4F46E5] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#4338CA]"
+              >
+                Save name
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Delete project confirmation modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete project"
+          onClick={() => setDeleteTarget(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-[#EF4444]/30 bg-[#121215] p-5 text-[#F4F4F5] shadow-2xl space-y-3"
+          >
+            <h2 className="text-sm font-semibold">Delete project?</h2>
+            <p className="text-xs leading-relaxed text-[#A1A1AA]">
+              This will permanently remove <span className="font-medium text-[#F4F4F5]">{deleteTarget.title}</span> from your dashboard.
+            </p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg border border-[#24242B] px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = deleteTarget.id;
+                  setDeleteTarget(null);
+                  onDeleteProject?.(id);
+                }}
+                className="rounded-lg bg-[#EF4444] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#DC2626]"
+              >
+                Delete project
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showNewModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <form

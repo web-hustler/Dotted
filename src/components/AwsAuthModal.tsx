@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import {
   confirmDesignerSignUp,
+  confirmPasswordReset,
+  requestPasswordReset,
   signInDesigner,
   signUpDesigner,
   type AwsSession,
@@ -12,7 +14,7 @@ interface AwsAuthModalProps {
   onAuthenticated: (session: AwsSession) => void;
 }
 
-type AuthStep = 'signin' | 'signup' | 'confirm';
+type AuthStep = 'signin' | 'signup' | 'confirm' | 'forgot' | 'reset';
 
 export function AwsAuthModal({ open, onClose, onAuthenticated }: AwsAuthModalProps) {
   const [step, setStep] = useState<AuthStep>('signin');
@@ -45,11 +47,22 @@ export function AwsAuthModal({ open, onClose, onAuthenticated }: AwsAuthModalPro
           setStep('confirm');
           setInfo(`We sent a 6-digit verification code to ${email.trim().toLowerCase()}.`);
         }
-      } else {
+      } else if (step === 'confirm') {
         await confirmDesignerSignUp(email, code);
         const session = await signInDesigner(email, password);
         onAuthenticated(session);
         onClose();
+      } else if (step === 'forgot') {
+        await requestPasswordReset(email);
+        setStep('reset');
+        setCode('');
+        setPassword('');
+        setInfo(`We sent a 6-digit password reset code to ${email.trim().toLowerCase()}.`);
+      } else {
+        await confirmPasswordReset(email, code, password);
+        setStep('signin');
+        setCode('');
+        setInfo('Password updated. You can now sign in with your new password.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
@@ -84,6 +97,10 @@ export function AwsAuthModal({ open, onClose, onAuthenticated }: AwsAuthModalPro
                   ? 'Sign in to Dotted'
                   : step === 'signup'
                   ? 'Create designer account'
+                  : step === 'forgot'
+                  ? 'Reset your password'
+                  : step === 'reset'
+                  ? 'Choose a new password'
                   : 'Verify your email'}
               </h2>
               <p className="font-mono text-[10px] text-[#71717A]">
@@ -102,7 +119,38 @@ export function AwsAuthModal({ open, onClose, onAuthenticated }: AwsAuthModalPro
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          {step !== 'confirm' ? (
+          {step === 'confirm' || step === 'reset' ? (
+            <>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-medium text-[#A1A1AA]">
+                  {step === 'reset' ? 'Reset code' : 'Verification code'}
+                </span>
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="123456"
+                  className="h-9 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] px-3 font-mono text-xs tracking-widest text-[#F4F4F5] placeholder:text-[#52525B] focus:border-[#6366F1] focus:outline-none"
+                />
+              </label>
+              {step === 'reset' && (
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-medium text-[#A1A1AA]">New password</span>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Min 8 chars, upper + number"
+                    className="h-9 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] px-3 text-xs text-[#F4F4F5] placeholder:text-[#52525B] focus:border-[#6366F1] focus:outline-none"
+                  />
+                </label>
+              )}
+            </>
+          ) : (
             <>
               <label className="block space-y-1">
                 <span className="text-[11px] font-medium text-[#A1A1AA]">Email</span>
@@ -115,32 +163,36 @@ export function AwsAuthModal({ open, onClose, onAuthenticated }: AwsAuthModalPro
                   className="h-9 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] px-3 text-xs text-[#F4F4F5] placeholder:text-[#52525B] focus:border-[#6366F1] focus:outline-none"
                 />
               </label>
-              <label className="block space-y-1">
-                <span className="text-[11px] font-medium text-[#A1A1AA]">Password</span>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={step === 'signup' ? 'Min 8 chars, upper + number' : '••••••••'}
-                  className="h-9 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] px-3 text-xs text-[#F4F4F5] placeholder:text-[#52525B] focus:border-[#6366F1] focus:outline-none"
-                />
-              </label>
+              {step !== 'forgot' && (
+                <label className="block space-y-1">
+                  <span className="flex items-center justify-between text-[11px] font-medium text-[#A1A1AA]">
+                    <span>Password</span>
+                    {step === 'signin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          setInfo(null);
+                          setStep('forgot');
+                        }}
+                        className="font-normal text-[#A5B4FC] hover:text-white"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={step === 'signup' ? 'Min 8 chars, upper + number' : '••••••••'}
+                    className="h-9 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] px-3 text-xs text-[#F4F4F5] placeholder:text-[#52525B] focus:border-[#6366F1] focus:outline-none"
+                  />
+                </label>
+              )}
             </>
-          ) : (
-            <label className="block space-y-1">
-              <span className="text-[11px] font-medium text-[#A1A1AA]">Verification code</span>
-              <input
-                type="text"
-                required
-                inputMode="numeric"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="123456"
-                className="h-9 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] px-3 font-mono text-xs tracking-widest text-[#F4F4F5] placeholder:text-[#52525B] focus:border-[#6366F1] focus:outline-none"
-              />
-            </label>
           )}
 
           {info && (
@@ -165,10 +217,14 @@ export function AwsAuthModal({ open, onClose, onAuthenticated }: AwsAuthModalPro
               ? 'Sign in'
               : step === 'signup'
               ? 'Create account'
+              : step === 'forgot'
+              ? 'Send reset code'
+              : step === 'reset'
+              ? 'Update password'
               : 'Verify & sign in'}
           </button>
 
-          {step !== 'confirm' && (
+          {(step === 'signin' || step === 'signup') && (
             <>
               <div className="relative my-1 flex items-center justify-center">
                 <span className="h-px w-full bg-[#24242B]" />

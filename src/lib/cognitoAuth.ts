@@ -160,3 +160,21 @@ export async function ensureFreshToken(session: AwsSession): Promise<AwsSession 
 export function signOutDesigner(): void {
   saveAwsSession(null);
 }
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { clientId } = getConfig();
+  await cognitoCall('ForgotPassword', {
+    ClientId: clientId,
+    Username: email.trim().toLowerCase(),
+  });
+}
+
+export async function confirmPasswordReset(email: string, code: string, newPassword: string): Promise<void> {
+  const { clientId } = getConfig();
+  await cognitoCall('ConfirmForgotPassword', {
+    ClientId: clientId,
+    Username: email.trim().toLowerCase(),
+    ConfirmationCode: code.trim(),
+    Password: newPassword,
+  });
+}

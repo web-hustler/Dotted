@@ -183,6 +183,13 @@ const ICONS = {
     'M5 19.5A3.5 3.5 0 018.5 16H12v3.5a3.5 3.5 0 11-7 0z',
     'M5 12.5A3.5 3.5 0 018.5 9H12v7H8.5A3.5 3.5 0 015 12.5z',
   ],
+  trash: [
+    'M3 6h18',
+    'M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6',
+    'M10 11v6',
+    'M14 11v6',
+    'M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2',
+  ],
 };
 
 // ---------------------------------------------------------------------------
@@ -1749,6 +1756,48 @@ export default function DottedPrototype() {
           onToggleArchive={(id, archived) => {
             void handleAwsToggleArchive(id, archived);
           }}
+          onRenameProject={(id, title) => {
+            setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, title } : p)));
+            if (awsSession && awsEnv.isConfigured) {
+              void (async () => {
+                const fresh = await ensureFreshToken(awsSession);
+                if (fresh) {
+                  await awsApi.updateProject(fresh.idToken, id, { title }).catch(() => {});
+                }
+              })();
+            }
+            showToast(`Renamed project to "${title}"`);
+          }}
+          onDuplicateProject={(id) => {
+            const src = projects.find((p) => p.id === id);
+            if (!src) return;
+            void handleAwsCreateProject({
+              ...src,
+              id: `proj-${Date.now()}`,
+              title: `${src.title} (Copy)`,
+              status: 'needs-you',
+              openPins: 0,
+              revisionsUsed: 0,
+              updatedAt: 'Just now',
+            });
+          }}
+          onDeleteProject={(id) => {
+            setProjects((prev) => prev.filter((p) => p.id !== id));
+            if (activeProjectId === id) {
+              setImportedLayers([]);
+              setPins([]);
+              setComments({ hero: [], cards: [], footer: [], uploaded: [] });
+            }
+            if (awsSession && awsEnv.isConfigured) {
+              void (async () => {
+                const fresh = await ensureFreshToken(awsSession);
+                if (fresh) {
+                  await awsApi.deleteProject(fresh.idToken, id).catch(() => {});
+                }
+              })();
+            }
+            showToast('Project deleted');
+          }}
           onCopyShareLink={(id) => {
             void handleCopyShareLink(id);
           }}
@@ -2666,18 +2715,25 @@ export default function DottedPrototype() {
                                       onClick={async (e) => {
                                         e.stopPropagation();
                                         setImportedLayers((prev) => prev.filter((item) => item.id !== layer.id));
+                                        setPins((prev) => prev.filter((p) => p.artboardId !== layer.id));
+                                        setComments((prev) => {
+                                          const next = { ...prev };
+                                          delete next[layer.id];
+                                          return next;
+                                        });
                                         if (awsSession && awsEnv.isConfigured) {
                                           const fresh = await ensureFreshToken(awsSession);
                                           if (fresh) {
                                             await awsApi.deleteLayer(fresh.idToken, activeProjectId, layer.id).catch(() => {});
                                           }
                                         }
-                                        showToast(`Removed frame: ${layer.name}`);
+                                        showToast(`Deleted frame: ${layer.name}`);
                                       }}
-                                      className="text-[10px] text-[#71717A] hover:text-[#EF4444] transition"
-                                      title="Remove frame from canvas"
+                                      className="inline-flex items-center gap-1 rounded-md border border-[#24242B] bg-[#1A1A1F] px-2 py-1 text-[10px] text-[#A1A1AA] hover:border-[#EF4444]/60 hover:bg-[#EF4444]/10 hover:text-[#FCA5A5] transition"
+                                      title="Delete frame from canvas"
                                     >
-                                      Remove
+                                      <Icon d={ICONS.trash} className="w-3 h-3" />
+                                      Delete
                                     </button>
                                   )}
                                 </div>
@@ -2851,10 +2907,17 @@ export default function DottedPrototype() {
                                 <span className="font-semibold text-[#F4F4F5]"># Uploaded Artwork</span>
                                 <button
                                   type="button"
-                                  onClick={() => setUploadedPreviewUrl(null)}
-                                  className="text-[10px] text-[#EF4444]/80 hover:text-[#EF4444]"
+                                  onClick={() => {
+                                    setUploadedPreviewUrl(null);
+                                    setPins((prev) => prev.filter((p) => p.artboardId !== 'uploaded'));
+                                    setComments((prev) => ({ ...prev, uploaded: [] }));
+                                    showToast('Deleted uploaded frame');
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#24242B] bg-[#1A1A1F] px-2 py-1 text-[10px] text-[#A1A1AA] hover:border-[#EF4444]/60 hover:bg-[#EF4444]/10 hover:text-[#FCA5A5] transition"
+                                  title="Delete uploaded frame"
                                 >
-                                  Remove
+                                  <Icon d={ICONS.trash} className="w-3 h-3" />
+                                  Delete
                                 </button>
                               </div>
                               <div

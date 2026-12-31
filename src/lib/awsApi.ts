@@ -97,6 +97,8 @@ export const awsApi = {
     request<{ project: AwsProject }>('/projects', { method: 'POST', body: JSON.stringify(body) }, jwt),
   updateProject: (jwt: string, projectId: string, body: { title?: string; status?: string; archived?: boolean }) =>
     request<{ project: AwsProject }>(`/projects/${projectId}`, { method: 'PATCH', body: JSON.stringify(body) }, jwt),
+  deleteProject: (jwt: string, projectId: string) =>
+    request<void>(`/projects/${projectId}`, { method: 'DELETE' }, jwt),
   listPins: (jwt: string, projectId: string) =>
     request<{ pins: AwsPin[] }>(`/projects/${projectId}/pins`, { method: 'GET' }, jwt),
   createPin: (jwt: string, projectId: string, body: { artboardId: string; x: number; y: number; text: string; author?: string }) =>
