@@ -29,6 +29,7 @@ export interface StudioGame3DProps {
   active: boolean;
   transitionState: 'idle' | 'opening' | 'open' | 'closing';
   onOpenBoard: () => void;
+  tourStep?: number | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -1235,6 +1236,7 @@ function StudioWorld({
   onOpenBoard,
   onLabelPos,
   onFpsSample,
+  tourStep = null,
 }: {
   lighting: LightingMode;
   sunHour?: number;
@@ -1252,6 +1254,7 @@ function StudioWorld({
   onOpenBoard: () => void;
   onLabelPos: (pos: { x: number; y: number; visible: boolean }) => void;
   onFpsSample: (fps: number) => void;
+  tourStep?: number | null;
 }) {
   const { camera, gl, scene } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -1308,6 +1311,26 @@ function StudioWorld({
     }),
     [onSitChange],
   );
+
+  // Smoothly fly the 3D camera directly to each live tour stop
+  useEffect(() => {
+    if (tourStep === null || tourStep === undefined) return;
+    const stops: Array<{ pos: [number, number, number]; target: [number, number, number] }> = [
+      { pos: DEFAULT_CAM_POS, target: DEFAULT_CAM_TARGET },          // 0: Welcome overview
+      { pos: [0.4, 2.35, -3.2], target: [0.4, 2.0, -9.9] },         // 1: Glass doors
+      { pos: [-0.8, 2.05, 4.4], target: [3.6, 0.9, 1.8] },          // 2: Curved sofa / seating
+      { pos: [-1.6, 2.05, 9.8], target: [-1.6, 1.75, 15.85] },      // 3: Client library books
+      { pos: [1.9, 2.1, 1.3], target: [-1.35, 1.25, -2.0] },        // 4: Desk lamp & props
+      { pos: DEFAULT_CAM_POS, target: DEFAULT_CAM_TARGET },          // 5: Daylight / Night View
+      { pos: [-0.55, 1.62, 0.45], target: [-1.35, 1.35, -2.0] },    // 6: Mac Studio Display
+    ];
+    const stop = stops[tourStep];
+    if (!stop) return;
+    roomGoalRef.current = {
+      pos: new THREE.Vector3(...stop.pos),
+      target: new THREE.Vector3(...stop.target),
+    };
+  }, [tourStep]);
 
   // Stand back up cleanly whenever seatedLabel is cleared externally (Esc / Stand up button)
   const prevSeatedRef = useRef<string | null>(null);
@@ -2971,6 +2994,7 @@ export default function StudioGame3D({
   active,
   transitionState,
   onOpenBoard,
+  tourStep = null,
 }: StudioGame3DProps) {
   const [webglFailed, setWebglFailed] = useState(false);
   const [fps, setFps] = useState<number | null>(null);
@@ -3118,6 +3142,7 @@ export default function StudioGame3D({
               onOpenBoard={onOpenBoard}
               onLabelPos={handleLabelPos}
               onFpsSample={setFps}
+              tourStep={tourStep}
             />
           </Canvas>
         </CanvasErrorBoundary>

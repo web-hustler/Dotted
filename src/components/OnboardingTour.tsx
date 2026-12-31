@@ -16,6 +16,9 @@ interface OnboardingTourProps {
   steps: TourStep[];
   forceOpen?: boolean;
   onClose?: () => void;
+  onStepChange?: (stepIndex: number | null) => void;
+  /** Keep the 3D scene clear (no blur overlay) when no DOM target is spotlighted. */
+  clearScene?: boolean;
 }
 
 interface RectBox {
@@ -30,7 +33,7 @@ const CARD_H_EST = 260;
 const GAP = 18;
 const EDGE = 20;
 
-export function OnboardingTour({ storageKey, label, steps, forceOpen = false, onClose }: OnboardingTourProps) {
+export function OnboardingTour({ storageKey, label, steps, forceOpen = false, onClose, onStepChange, clearScene = false }: OnboardingTourProps) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<RectBox | null>(null);
@@ -76,7 +79,11 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
   }, [open, index, steps]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      onStepChange?.(null);
+      return;
+    }
+    onStepChange?.(index);
     const raf = window.requestAnimationFrame(measureTarget);
     const t = window.setTimeout(measureTarget, 120);
     window.addEventListener('resize', measureTarget);
@@ -96,6 +103,7 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
       // ignore storage errors
     }
     setOpen(false);
+    onStepChange?.(null);
     onClose?.();
   };
 
@@ -117,11 +125,18 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
   // Smart card placement next to the highlighted element
   const computeCardStyle = (): React.CSSProperties => {
     if (!targetRect) {
+      if (clearScene) {
+        return {
+          bottom: 24,
+          left: 24,
+          width: 310,
+        };
+      }
       return {
         top: '50%',
         left: '50%',
         transform: 'translate(-50%, -50%)',
-        width: 'min(440px, calc(100vw - 40px))',
+        width: 'min(420px, calc(100vw - 40px))',
       };
     }
 
@@ -259,7 +274,7 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
             }}
           />
         </>
-      ) : (
+      ) : clearScene ? null : (
         <div
           onClick={finish}
           className="fixed inset-0 transition-all duration-300"

@@ -603,36 +603,35 @@ export default function DottedPrototype() {
 
 const STUDIO_TOUR_STEPS: TourStep[] = [
   {
-    title: 'Welcome to Dotted Studio',
-    description: 'This is your interactive 3D architectural studio. Move your mouse to look around and get a calm overview of the workspace before jumping into projects.',
-    tip: 'Hover over objects in the room. Interactive items highlight and show an action badge.',
+    title: 'Welcome to Dotted',
+    description: 'Your interactive 3D design studio.',
   },
   {
-    title: 'Move around & open glass doors',
-    description: 'Walk freely across the ground floor and mezzanine. Click the hinged glass doors to swing them open and step inside the Design Workroom (dual studio monitors) or the Conference Room.',
+    title: 'Open glass doors',
+    description: 'Click the doors to enter the rooms.',
   },
   {
-    title: 'Sit anywhere & look 360°',
-    description: 'Click any chair, sofa, bench, or ottoman to take a seat. While seated, you can turn your view in every direction around the room.',
+    title: 'Sit anywhere',
+    description: 'Click any sofa or chair. Turn 360°.',
   },
   {
-    title: 'Pick up & read library books',
-    description: 'Head to the rear three-shelf Client Library. Click any book on the shelves to pick it up, open it, and read through its notes.',
+    title: 'Read library books',
+    description: 'Click any book on the shelf to read it.',
   },
   {
-    title: 'Interact with lamps & studio details',
-    description: 'Click the reception desk lamp and other studio props to toggle them. Watch the daylight sun rays, drifting dust motes, and varied potted plants across the room.',
+    title: 'Toggle lamps & props',
+    description: 'Hover items to see actions. Click to toggle.',
   },
   {
-    title: 'Switch Daylight & Night View',
-    description: 'Use this lighting menu to switch between sunlit Daylight (with an 8 AM to 5 PM sun-angle slider and interactive ground smoke) and full dark Night View where your mouse acts as a soft light source across both floors.',
+    title: 'Daylight & Night',
+    description: 'Switch lighting or drag the sun slider.',
     target: '[data-tour="studio-lighting"]',
     preferredSide: 'bottom',
   },
   {
-    title: 'Open your Dashboard on the Mac display',
-    description: 'Whenever you are ready to manage projects, import Figma frames, or review client feedback, click the silver Mac Studio Display on the desk to open your Dashboard.',
-    tip: 'Click the ? icon in the top bar anytime to replay this guide.',
+    title: 'Open Dashboard',
+    description: 'Click the Mac display on the desk.',
+    tip: 'Press ? anytime to replay this tour.',
   },
 ];
 
@@ -667,6 +666,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
   const [version, setVersion] = useState('V1');
   const [replayTour, setReplayTour] = useState(false);
   const [replayStudioTour, setReplayStudioTour] = useState(false);
+  const [studioTourStep, setStudioTourStep] = useState<number | null>(null);
   const [isFlipping, setIsFlipping] = useState(false);
   const [tool, setTool] = useState<ToolMode>('pin');
   const [zoom, setZoom] = useState(0.92);
@@ -1957,6 +1957,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
               active={screen === 'overview' || studioTransition === 'opening'}
               transitionState={studioTransition}
               onOpenBoard={openBoardView}
+              tourStep={studioTourStep}
             />
           </Suspense>
 
@@ -3732,7 +3733,12 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           label="3D Studio"
           steps={STUDIO_TOUR_STEPS}
           forceOpen={replayStudioTour}
-          onClose={() => setReplayStudioTour(false)}
+          onStepChange={setStudioTourStep}
+          clearScene
+          onClose={() => {
+            setReplayStudioTour(false);
+            setStudioTourStep(null);
+          }}
         />
       )}
       {screen === 'board' && role === 'designer' && (
