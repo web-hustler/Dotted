@@ -19,6 +19,8 @@ interface OnboardingTourProps {
   onStepChange?: (stepIndex: number | null) => void;
   /** Keep the 3D scene clear (no blur overlay) when no DOM target is spotlighted. */
   clearScene?: boolean;
+  /** Match the tour card to Daylight ('light') or Night ('dark'). */
+  theme?: 'dark' | 'light';
 }
 
 interface RectBox {
@@ -33,7 +35,7 @@ const CARD_H_EST = 260;
 const GAP = 18;
 const EDGE = 20;
 
-export function OnboardingTour({ storageKey, label, steps, forceOpen = false, onClose, onStepChange, clearScene = false }: OnboardingTourProps) {
+export function OnboardingTour({ storageKey, label, steps, forceOpen = false, onClose, onStepChange, clearScene = false, theme = 'dark' }: OnboardingTourProps) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<RectBox | null>(null);
@@ -208,6 +210,8 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
       }
     : null;
 
+  const isLight = theme === 'light';
+
   return (
     <div
       role="dialog"
@@ -291,17 +295,27 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
         onClick={(e) => e.stopPropagation()}
         style={{
           ...computeCardStyle(),
-          backgroundColor: '#181820',
+          backgroundColor: isLight ? '#FFFFFF' : '#181820',
           opacity: 1,
         }}
-        className="fixed z-10 rounded-2xl border border-[#343446] p-6 text-[#F4F4F5] shadow-[0_32px_96px_rgba(0,0,0,0.9)] transition-all duration-300 ease-out"
+        className={`fixed z-10 rounded-2xl border p-6 transition-all duration-300 ease-out ${
+          isLight
+            ? 'border-black/10 text-[#18181B] shadow-[0_24px_64px_rgba(0,0,0,0.22)]'
+            : 'border-[#343446] text-[#F4F4F5] shadow-[0_32px_96px_rgba(0,0,0,0.9)]'
+        }`}
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#6366F1]/40 bg-[#4F46E5]/20 font-mono text-xs font-semibold text-[#A5B4FC]">
+            <span
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-full border font-mono text-xs font-semibold ${
+                isLight
+                  ? 'border-[#4F46E5]/30 bg-[#4F46E5]/10 text-[#4F46E5]'
+                  : 'border-[#6366F1]/40 bg-[#4F46E5]/20 text-[#A5B4FC]'
+              }`}
+            >
               {index + 1}
             </span>
-            <span className="font-mono text-[11px] tracking-wide text-[#A1A1AA]">
+            <span className={`font-mono text-[11px] tracking-wide ${isLight ? 'text-[#52525B]' : 'text-[#A1A1AA]'}`}>
               {label} · {index + 1} of {steps.length}
             </span>
           </div>
@@ -309,21 +323,31 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
             type="button"
             onClick={finish}
             aria-label="Close guide"
-            className="rounded-lg p-1.5 text-[#71717A] transition hover:bg-[#1E1E26] hover:text-[#F4F4F5]"
+            className={`rounded-lg p-1.5 transition ${
+              isLight
+                ? 'text-[#71717A] hover:bg-black/5 hover:text-[#18181B]'
+                : 'text-[#71717A] hover:bg-[#1E1E26] hover:text-[#F4F4F5]'
+            }`}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="mt-5 space-y-2.5">
-          <h3 className="text-[17px] font-semibold tracking-tight text-[#F4F4F5]">
+          <h3 className={`text-[17px] font-semibold tracking-tight ${isLight ? 'text-[#18181B]' : 'text-[#F4F4F5]'}`}>
             {step.title}
           </h3>
-          <p className="text-[13.5px] leading-relaxed text-[#D4D4D8]">
+          <p className={`text-[13.5px] leading-relaxed ${isLight ? 'text-[#3F3F46]' : 'text-[#D4D4D8]'}`}>
             {step.description}
           </p>
           {step.tip && (
-            <p className="mt-2 rounded-xl border border-[#24242B] bg-[#0B0B0E] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#A1A1AA]">
+            <p
+              className={`mt-2 rounded-xl border px-3.5 py-2.5 text-[12px] leading-relaxed ${
+                isLight
+                  ? 'border-black/10 bg-[#F4F4F5] text-[#52525B]'
+                  : 'border-[#24242B] bg-[#0B0B0E] text-[#A1A1AA]'
+              }`}
+            >
               {step.tip}
             </p>
           )}
@@ -338,17 +362,25 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
               onClick={() => setIndex(i)}
               aria-label={`Go to step ${i + 1}`}
               className={`h-1.5 rounded-full transition-all ${
-                i === index ? 'w-7 bg-[#6366F1]' : i < index ? 'w-2 bg-[#A5B4FC]/60' : 'w-2 bg-[#2C2C36]'
+                i === index
+                  ? 'w-7 bg-[#4F46E5]'
+                  : i < index
+                    ? 'w-2 bg-[#6366F1]/50'
+                    : isLight
+                      ? 'w-2 bg-black/15'
+                      : 'w-2 bg-[#2C2C36]'
               }`}
             />
           ))}
         </div>
 
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#24242B] pt-4">
+        <div className={`mt-5 flex items-center justify-between gap-3 border-t pt-4 ${isLight ? 'border-black/10' : 'border-[#24242B]'}`}>
           <button
             type="button"
             onClick={finish}
-            className="text-xs font-medium text-[#A1A1AA] transition hover:text-[#F4F4F5]"
+            className={`text-xs font-medium transition ${
+              isLight ? 'text-[#52525B] hover:text-[#18181B]' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+            }`}
           >
             Skip tour
           </button>
@@ -357,7 +389,11 @@ export function OnboardingTour({ storageKey, label, steps, forceOpen = false, on
               <button
                 type="button"
                 onClick={() => setIndex((i) => Math.max(0, i - 1))}
-                className="inline-flex h-8.5 items-center gap-1 rounded-lg border border-[#2C2C36] bg-[#1A1A20] px-3 py-1.5 text-xs font-medium text-[#D4D4D8] transition hover:text-white"
+                className={`inline-flex h-8.5 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                  isLight
+                    ? 'border-black/15 bg-white text-[#18181B] hover:bg-[#F4F4F5]'
+                    : 'border-[#2C2C36] bg-[#1A1A20] text-[#D4D4D8] hover:text-white'
+                }`}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Back

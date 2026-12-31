@@ -571,8 +571,53 @@ export default function DottedPrototype() {
     return 'overview';
   });
   const [role, setRole] = useState<RoleMode>('designer');
-  const [lighting, setLighting] = useState<LightingMode>('daylight');
-  const [sunHour, setSunHour] = useState(10.5);
+  const getLocalLighting = (): LightingMode => {
+    const h = new Date().getHours();
+    return h >= 6 && h < 18 ? 'daylight' : 'night';
+  };
+  const getLocalSunHour = (): number => {
+    const h = new Date().getHours() + new Date().getMinutes() / 60;
+    return Math.max(8, Math.min(17, Math.round(h * 4) / 4));
+  };
+  const [lightingOverride, setLightingOverride] = useState<LightingMode | null>(() => {
+    try {
+      const saved = window.localStorage.getItem('dotted.lightingOverride.v1');
+      return saved === 'daylight' || saved === 'night' ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const [lighting, setLighting] = useState<LightingMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('dotted.lightingOverride.v1');
+      if (saved === 'daylight' || saved === 'night') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return getLocalLighting();
+  });
+  const [sunHour, setSunHour] = useState<number>(() => getLocalSunHour());
+  const selectLightingManual = (mode: LightingMode) => {
+    setLighting(mode);
+    setLightingOverride(mode);
+    try {
+      window.localStorage.setItem('dotted.lightingOverride.v1', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
+  const resetLightingAuto = () => {
+    setLightingOverride(null);
+    const localMode = getLocalLighting();
+    setLighting(localMode);
+    setSunHour(getLocalSunHour());
+    try {
+      window.localStorage.removeItem('dotted.lightingOverride.v1');
+    } catch {
+      // ignore storage errors
+    }
+    showToast(`Switched to local time (${localMode === 'night' ? 'Night View' : 'Daylight'})`);
+  };
   const [lightingMenuOpen, setLightingMenuOpen] = useState(false);
   const lightingMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -1734,8 +1779,8 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           showToast('Local data reset to defaults');
         },
       },
-      { id: 'lit-day', group: 'Lighting', label: 'Daylight', onSelect: () => setLighting('daylight') },
-      { id: 'lit-night', group: 'Lighting', label: 'Night View', onSelect: () => setLighting('night') },
+      { id: 'lit-day', group: 'Lighting', label: 'Daylight', onSelect: () => selectLightingManual('daylight') },
+      { id: 'lit-night', group: 'Lighting', label: 'Night View', onSelect: () => selectLightingManual('night') },
     ],
     [projects, showLeftPanel, showRightPanel, role, activeProjectId],
   );
@@ -2020,7 +2065,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                           role="menuitemradio"
                           aria-checked={lighting === opt.id}
                           onClick={() => {
-                            setLighting(opt.id);
+                            selectLightingManual(opt.id);
                             if (opt.id !== 'daylight') setLightingMenuOpen(false);
                           }}
                           className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition ${lighting === opt.id
@@ -2073,6 +2118,37 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
               </div>
             </div>
           </header>
+
+          {/* Always-visible local time lighting notice */}
+          <div className="fixed bottom-5 right-6 z-20 flex items-center gap-2">
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] backdrop-blur-md shadow-sm transition ${
+                lighting === 'night'
+                  ? 'border-white/15 bg-[#121218]/80 text-[#D4D4D8]'
+                  : 'border-black/10 bg-white/85 text-[#3F3F46]'
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${lighting === 'night' ? 'bg-[#A5B4FC]' : 'bg-[#F59E0B]'}`} />
+              <span>
+                {lightingOverride
+                  ? `Manual · ${lighting === 'night' ? 'Night View' : 'Daylight'}`
+                  : `Auto · ${lighting === 'night' ? 'Night View' : 'Daylight'} (your local time)`}
+              </span>
+              {lightingOverride && (
+                <button
+                  type="button"
+                  onClick={resetLightingAuto}
+                  className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition ${
+                    lighting === 'night'
+                      ? 'bg-white/10 text-[#A5B4FC] hover:bg-white/20'
+                      : 'bg-black/5 text-[#4F46E5] hover:bg-black/10'
+                  }`}
+                >
+                  Use auto
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -3733,11 +3809,20 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           label="3D Studio"
           steps={STUDIO_TOUR_STEPS}
           forceOpen={replayStudioTour}
-          onStepChange={setStudioTourStep}
+          theme={lighting === 'night' ? 'dark' : 'light'}
+          onStepChange={(idx) => {
+            setStudioTourStep(idx);
+            if (idx === 5) {
+              setLightingMenuOpen(true);
+            } else {
+              setLightingMenuOpen(false);
+            }
+          }}
           clearScene
           onClose={() => {
             setReplayStudioTour(false);
             setStudioTourStep(null);
+            setLightingMenuOpen(false);
           }}
         />
       )}
