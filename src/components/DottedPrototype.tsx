@@ -1005,17 +1005,29 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
 
   const focusFrameOnCanvas = (frameId: ArtboardId) => {
     setActiveFrameId(frameId);
+    const container = canvasContainerRef.current;
+    if (!container) return;
+
+    const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(frameId) : frameId;
+    const el = container.querySelector<HTMLElement>(`[data-frame-id="${escaped}"]`);
+    if (el) {
+      const cRect = container.getBoundingClientRect();
+      const eRect = el.getBoundingClientRect();
+      const dx = cRect.left + cRect.width / 2 - (eRect.left + eRect.width / 2);
+      const dy = cRect.top + 80 + Math.min(260, cRect.height * 0.35) - (eRect.top + Math.min(220, eRect.height / 2));
+      setCanvasPan((prev) => ({
+        x: Math.round(prev.x + dx),
+        y: Math.round(prev.y + dy),
+      }));
+      return;
+    }
+
     const idx = allCanvasFrames.findIndex((f) => f.id === frameId);
     if (idx >= 0) {
       const center = (allCanvasFrames.length - 1) / 2;
-      const offset = Math.round((center - idx) * 390);
-      setCanvasPan({ x: offset, y: 0 });
+      setCanvasPan({ x: Math.round((center - idx) * 390), y: 0 });
       setZoom(0.95);
-      return;
     }
-    const fallbackOffsets: Record<string, number> = { hero: 360, cards: 0, footer: -360, uploaded: -680 };
-    setCanvasPan({ x: fallbackOffsets[frameId] ?? 0, y: 0 });
-    setZoom(1.0);
   };
 
   const resetCanvasView = () => {
@@ -2458,6 +2470,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                           return (
                             <div
                               key={board.id}
+                              data-frame-id={board.id}
                               onClick={() => setActiveFrameId(board.id)}
                               className="w-[340px] shrink-0 flex flex-col gap-3"
                             >
@@ -2779,6 +2792,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                           return (
                             <div
                               key={layer.id}
+                              data-frame-id={layer.id}
                               onClick={() => setActiveFrameId(layer.id)}
                               className="w-[360px] shrink-0 flex flex-col gap-3"
                             >
@@ -2988,7 +3002,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                           const upPins = pins.filter((p) => p.artboardId === 'uploaded');
                           const upComments = comments.uploaded ?? [];
                           return (
-                            <div className="w-[340px] shrink-0 flex flex-col gap-3">
+                            <div data-frame-id="uploaded" className="w-[340px] shrink-0 flex flex-col gap-3">
                               <div className="flex items-center justify-between text-[11px] font-mono">
                                 <span className="font-semibold text-[#F4F4F5]"># Uploaded Artwork</span>
                                 <button
