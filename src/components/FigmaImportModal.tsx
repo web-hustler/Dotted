@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Figma, Layers, Link2, Loader2, LogOut, X } from 'lucide-react';
+import { ClipboardPaste, ExternalLink, Figma, Layers, Link2, Loader2, LogOut, X } from 'lucide-react';
 import { awsApi, type AwsLayer, type FigmaStatus } from '../lib/awsApi';
 import { ensureFreshToken, loadAwsSession } from '../lib/cognitoAuth';
 
@@ -185,14 +185,25 @@ export function FigmaImportModal({ open, projectId, onClose, onImported }: Figma
                 </p>
               </div>
               {status?.connected ? (
-                <button
-                  type="button"
-                  onClick={handleDisconnect}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#24242B] bg-[#1A1A1F] px-3 py-1.5 text-xs text-[#A1A1AA] transition hover:text-[#F4F4F5]"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Disconnect
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <a
+                    href="https://www.figma.com/files"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A1A1F] border border-[#2C2C38] px-3 py-1.5 text-xs font-medium text-[#F4F4F5] transition hover:border-[#6366F1]/60 hover:text-white"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 text-[#A5B4FC]" />
+                    Open Figma
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleDisconnect}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#24242B] bg-[#1A1A1F] px-3 py-1.5 text-xs text-[#A1A1AA] transition hover:text-[#F4F4F5]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Disconnect
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -206,23 +217,55 @@ export function FigmaImportModal({ open, projectId, onClose, onImported }: Figma
               )}
             </div>
 
+            {status?.connected && (
+              <div className="rounded-xl border border-[#24242B] bg-[#1A1A1F]/40 px-3.5 py-2.5 text-[11px] text-[#A1A1AA]">
+                <span className="font-medium text-[#F4F4F5]">How to pick a file:</span>{' '}
+                Click <span className="text-[#A5B4FC]">Open Figma</span>, open your design file, click{' '}
+                <span className="text-[#F4F4F5]">Share → Copy link</span>, then paste it below. (Figma does not offer a public file-browser API for third-party web apps.)
+              </div>
+            )}
+
             {/* Import form */}
             <form onSubmit={handleImport} className="space-y-4">
               <div>
                 <label htmlFor="figma-url" className="mb-1.5 block text-xs font-medium text-[#F4F4F5]">
                   Figma file or frame link
                 </label>
-                <div className="relative">
-                  <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
-                  <input
-                    id="figma-url"
-                    type="url"
-                    value={figmaUrl}
-                    onChange={(e) => setFigmaUrl(e.target.value)}
-                    placeholder="https://www.figma.com/design/abc123/Project-Name"
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
+                    <input
+                      id="figma-url"
+                      type="url"
+                      autoFocus={Boolean(status?.connected)}
+                      value={figmaUrl}
+                      onChange={(e) => setFigmaUrl(e.target.value)}
+                      placeholder="https://www.figma.com/design/abc123/Project-Name"
+                      disabled={!status?.connected || importing}
+                      className="h-10 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] pl-9 pr-3 text-xs text-[#F4F4F5] placeholder-[#71717A] focus:border-[#6366F1] focus:outline-none disabled:opacity-50"
+                    />
+                  </div>
+                  <button
+                    type="button"
                     disabled={!status?.connected || importing}
-                    className="h-10 w-full rounded-lg border border-[#24242B] bg-[#0A0A0B] pl-9 pr-3 text-xs text-[#F4F4F5] placeholder-[#71717A] focus:border-[#6366F1] focus:outline-none disabled:opacity-50"
-                  />
+                    onClick={async () => {
+                      setError(null);
+                      try {
+                        const text = await navigator.clipboard.readText();
+                        if (text.trim()) {
+                          setFigmaUrl(text.trim());
+                        } else {
+                          setError('Your clipboard is empty. Copy a Figma file link first.');
+                        }
+                      } catch {
+                        setError('Clipboard access blocked. Press Ctrl+V inside the link box.');
+                      }
+                    }}
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[#24242B] bg-[#1A1A1F] px-3 text-xs font-medium text-[#D4D4D8] transition hover:border-[#3F3F4A] hover:text-white disabled:opacity-50"
+                  >
+                    <ClipboardPaste className="h-3.5 w-3.5 text-[#A5B4FC]" />
+                    Paste
+                  </button>
                 </div>
               </div>
 
