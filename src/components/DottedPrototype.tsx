@@ -601,29 +601,45 @@ export default function DottedPrototype() {
   const [boardVisible, setBoardVisible] = useState(false);
   const transitionTimersRef = useRef<number[]>([]);
 
+const STUDIO_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Welcome to Dotted Studio',
+    description: 'Explore the 3D studio room with your mouse. Walk around, sit on chairs, open the glass doors, or check out the library books.',
+    tip: 'Click the silver Mac Studio Display on the desk to open your Dashboard.',
+  },
+  {
+    title: 'Switch Daylight & Night View',
+    description: 'Toggle between natural sunlit Daylight (with sun-angle slider) and dark interactive Night View.',
+    target: '[data-tour="studio-lighting"]',
+    preferredSide: 'bottom',
+  },
+];
+
 const DESIGNER_TOUR_STEPS: TourStep[] = [
   {
     title: 'Your frames live on the left',
     description: 'Every Figma frame or uploaded screen appears here by its real name with its open pin count.',
-    tip: 'Click any frame name to jump straight to it and highlight it on the canvas.',
+    tip: 'Click any frame name to jump straight to it and center it on the canvas.',
+    target: '[data-tour="frames-rail"]',
+    preferredSide: 'right',
   },
   {
-    title: 'Import Figma or upload screens',
-    description: 'Pull entire Figma files (all pages & frames as sharp 2x PNG snapshots) or upload PNG/JPG/WebP screens directly.',
-    tip: 'Snapshots stay locked to the version so approved designs never silently change.',
-  },
-  {
-    title: 'Pin feedback & bottom review dock',
-    description: 'Switch to Pin mode and click any spot on a frame to drop a numbered pin. Use the dock below each frame for tagged text notes and voice notes.',
-    tip: 'Press Space + drag (or use the Pan tool) to move around the endless canvas.',
+    title: 'Tools & instant uploads',
+    description: 'Switch between Select, Pin, Pan, and Compare, or upload PNG/JPG/WebP screens straight onto the endless canvas.',
+    target: '[data-tour="canvas-toolbar"]',
+    preferredSide: 'top',
   },
   {
     title: 'Pins, tasks & conflicts rail',
-    description: 'Every pin, AI draft task, and conflict appears in the right sidebar so you can filter by reviewer, resolve, or delete cleanly.',
+    description: 'Review every client pin, AI draft task, and conflict here. Filter by reviewer, resolve, or delete cleanly.',
+    target: '[data-tour="right-rail"]',
+    preferredSide: 'left',
   },
   {
-    title: 'Share link & approval lock',
-    description: 'Create a no-login client review link from the Layers tab. When ready, clients approve with a verified email code and immutable receipt.',
+    title: 'Approve & lock versions',
+    description: 'Share a no-login link from the Layers tab. Once approved with a verified email code, the version locks permanently.',
+    target: '[data-tour="header-approve"]',
+    preferredSide: 'bottom',
   },
 ];
 
@@ -1920,7 +1936,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
 
             <div className="flex items-center gap-2 pointer-events-auto">
               {/* Lighting dropdown menu (adapts cleanly to Night dark mode) */}
-              <div ref={lightingMenuRef} className="relative">
+              <div ref={lightingMenuRef} data-tour="studio-lighting" className="relative">
                 <button
                   type="button"
                   aria-haspopup="menu"
@@ -2126,6 +2142,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                 </button>
               ) : (
                 <button
+                  data-tour="header-approve"
                   onClick={() => setShowApproveModal(true)}
                   className="px-3.5 py-1 rounded-md text-xs font-medium bg-[#4F46E5] hover:bg-[#4338CA] text-[#F4F4F5] flex items-center gap-1.5"
                 >
@@ -2139,7 +2156,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           <div className="flex-1 flex min-h-0 overflow-hidden">
             {/* LEFT FIGMA LAYERS / PAGES RAIL (Designer only, collapsible) */}
             {role === 'designer' && showLeftPanel && (
-              <aside className="w-[216px] shrink-0 border-r border-[#26262E] bg-[#16161A] flex flex-col overflow-hidden text-xs select-none">
+              <aside data-tour="frames-rail" className="w-[216px] shrink-0 border-r border-[#26262E] bg-[#16161A] flex flex-col overflow-hidden text-xs select-none">
                 <div className="px-3.5 py-2.5 border-b border-[#26262E]">
                   <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#71717A] mb-2">
                     Versions
@@ -3129,7 +3146,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                   </div>
 
                   {/* Bottom Floating Figma Toolbar */}
-                  <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 rounded-xl bg-[#1A1A20]/95 border border-[#2C2C36] p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-md">
+                  <div data-tour="canvas-toolbar" className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 rounded-xl bg-[#1A1A20]/95 border border-[#2C2C36] p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-md">
                     {([
                       { id: 'select', label: 'Select', icon: ICONS.cursor },
                       { id: 'pin', label: 'Pin', icon: ICONS.pin },
@@ -3214,7 +3231,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
 
             {/* DESIGNER ONLY: 360px Sidebar (collapsible) */}
             {role === 'designer' && showRightPanel && (
-              <aside className="w-[360px] shrink-0 border-l border-[#24242B] bg-[#121215] flex flex-col overflow-hidden">
+              <aside data-tour="right-rail" className="w-[360px] shrink-0 border-l border-[#24242B] bg-[#121215] flex flex-col overflow-hidden">
                 <div className="grid grid-cols-4 border-b border-[#24242B] text-[11px] font-medium">
                   {([
                     { id: 'pins', label: `Pins (${pins.length})` },
@@ -3659,6 +3676,13 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           showToast(`Imported ${layers.length} frame${layers.length === 1 ? '' : 's'} from ${fileName}.`);
         }}
       />
+      {screen === 'overview' && (
+        <OnboardingTour
+          storageKey="dotted.tour.studio.v1"
+          label="3D Studio"
+          steps={STUDIO_TOUR_STEPS}
+        />
+      )}
       {screen === 'board' && role === 'designer' && (
         <OnboardingTour
           storageKey="dotted.tour.designer.v1"

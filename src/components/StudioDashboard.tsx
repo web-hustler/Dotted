@@ -1,5 +1,27 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { loadLocalState, saveLocalState, STORAGE_KEYS } from '@/lib/localStore';
+import { OnboardingTour, type TourStep } from '@/components/OnboardingTour';
+
+const DASHBOARD_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Sign in to save your work',
+    description: 'Create your designer account or sign in to sync projects, Figma frames, and client feedback in the cloud.',
+    target: '[data-tour="dash-auth"]',
+    preferredSide: 'bottom',
+  },
+  {
+    title: 'Create your first project',
+    description: 'Start a fresh review board with its own revision limit, share link, and version history.',
+    target: '[data-tour="dash-new"]',
+    preferredSide: 'bottom',
+  },
+  {
+    title: 'Switch between Board, Bulk & List',
+    description: 'Use Board view for client status columns, Bulk for large multi-screen sets, or List for quick scanning.',
+    target: '[data-tour="dash-views"]',
+    preferredSide: 'bottom',
+  },
+];
 import {
   Activity,
   Archive,
@@ -418,6 +440,7 @@ export function StudioDashboard({
             ) : (
               <button
                 type="button"
+                data-tour="dash-auth"
                 onClick={onOpenAuth}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#6366F1]/40 bg-[#4F46E5]/15 px-3 text-xs font-medium text-[#A5B4FC] hover:bg-[#4F46E5]/25 transition"
               >
@@ -435,6 +458,7 @@ export function StudioDashboard({
             </button>
             <button
               type="button"
+              data-tour="dash-new"
               onClick={() => setShowNewModal(true)}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3.5 text-xs font-medium text-white hover:bg-[#4338CA] transition"
             >
@@ -535,7 +559,7 @@ export function StudioDashboard({
                     <option value="title">Sort: Alphabetical</option>
                   </select>
 
-                  <div className="flex items-center rounded-lg border border-[#24242B] bg-[#121216] p-0.5">
+                  <div data-tour="dash-views" className="flex items-center rounded-lg border border-[#24242B] bg-[#121216] p-0.5">
                     <button
                       type="button"
                       aria-label="Board view"
@@ -1387,6 +1411,11 @@ export function StudioDashboard({
           </form>
         </div>
       )}
+      <OnboardingTour
+        storageKey="dotted.tour.dashboard.v1"
+        label="Dashboard"
+        steps={DASHBOARD_TOUR_STEPS}
+      />
     </div>
   );
 }

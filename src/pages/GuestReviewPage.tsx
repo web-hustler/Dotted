@@ -8,19 +8,21 @@ import { OnboardingTour, type TourStep } from '@/components/OnboardingTour';
 const CLIENT_TOUR_STEPS: TourStep[] = [
   {
     title: 'Enter your name first',
-    description: 'No account needed. Add your name in the top bar so your designer knows who left each comment or pin.',
+    description: 'No account needed. Add your name here so your designer knows who left each comment or pin.',
+    target: '[data-tour="client-name"]',
+    preferredSide: 'bottom',
   },
   {
     title: 'Drop numbered pins anywhere',
-    description: 'With Pin mode selected, click directly on any spot of a frame to point out an exact change.',
-  },
-  {
-    title: 'Text, tags & voice notes',
-    description: 'Use the review dock under each frame to send Note, Question, or Urgent feedback by text or a quick 2-minute audio clip.',
+    description: 'Switch to Pin mode, then click directly on any spot of a frame to point out an exact change.',
+    target: '[data-tour="client-tools"]',
+    preferredSide: 'bottom',
   },
   {
     title: 'Approve & lock when ready',
-    description: 'Click Approve & Lock in the top right to confirm via emailed code and receive an immutable Approval Receipt.',
+    description: 'Click Approve & Lock to confirm via emailed code and receive an immutable Approval Receipt.',
+    target: '[data-tour="client-approve"]',
+    preferredSide: 'bottom',
   },
 ];
 
@@ -411,7 +413,7 @@ export function GuestReviewPage({ token }: { token: string }) {
           </button>
           {!locked && (
             <>
-              <div className="hidden sm:flex items-center rounded-lg border border-[#24242B] bg-[#0A0A0B] p-0.5">
+              <div data-tour="client-tools" className="hidden sm:flex items-center rounded-lg border border-[#24242B] bg-[#0A0A0B] p-0.5">
                 <button
                   type="button"
                   onClick={() => setTool('select')}
@@ -435,6 +437,7 @@ export function GuestReviewPage({ token }: { token: string }) {
               </div>
               <input
                 type="text"
+                data-tour="client-name"
                 value={authorName}
                 onChange={(e) => rememberName(e.target.value)}
                 placeholder="Your name to comment..."
@@ -454,6 +457,7 @@ export function GuestReviewPage({ token }: { token: string }) {
           ) : (
             <button
               type="button"
+              data-tour="client-approve"
               onClick={() => {
                 setApproveError(null);
                 setApproveStep('email');
