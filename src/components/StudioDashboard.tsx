@@ -192,6 +192,7 @@ export function StudioDashboard({
   const [renameTarget, setRenameTarget] = useState<DashboardProject | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<DashboardProject | null>(null);
+  const [replayTour, setReplayTour] = useState(false);
   const [archivedIds, setArchivedIds] = useState<string[]>(() =>
     loadLocalState(STORAGE_KEYS.archivedProjects, []),
   );
@@ -455,6 +456,15 @@ export function StudioDashboard({
             >
               Open 3D Studio
               <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setReplayTour(true)}
+              title="Show quick guide"
+              aria-label="Show quick guide"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#24242B] bg-[#141419] text-sm font-medium text-[#D4D4D8] hover:border-[#3F3F4A] hover:text-white transition"
+            >
+              ?
             </button>
             <button
               type="button"
@@ -1415,6 +1425,8 @@ export function StudioDashboard({
         storageKey="dotted.tour.dashboard.v1"
         label="Dashboard"
         steps={DASHBOARD_TOUR_STEPS}
+        forceOpen={replayTour}
+        onClose={() => setReplayTour(false)}
       />
     </div>
   );

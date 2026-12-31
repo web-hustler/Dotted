@@ -645,6 +645,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
 
   const [version, setVersion] = useState('V1');
   const [replayTour, setReplayTour] = useState(false);
+  const [replayStudioTour, setReplayStudioTour] = useState(false);
   const [isFlipping, setIsFlipping] = useState(false);
   const [tool, setTool] = useState<ToolMode>('pin');
   const [zoom, setZoom] = useState(0.92);
@@ -1948,6 +1949,18 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
             </div>
 
             <div className="flex items-center gap-2 pointer-events-auto">
+              <button
+                type="button"
+                onClick={() => setReplayStudioTour(true)}
+                title="Show quick guide"
+                aria-label="Show quick guide"
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm font-medium backdrop-blur-md shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${lighting === 'night'
+                  ? 'border-white/15 bg-[#121218]/80 text-[#F4F4F5] hover:bg-[#1A1A22]'
+                  : 'border-black/10 bg-white/85 text-[#18181B] hover:bg-white'
+                  }`}
+              >
+                ?
+              </button>
               {/* Lighting dropdown menu (adapts cleanly to Night dark mode) */}
               <div ref={lightingMenuRef} data-tour="studio-lighting" className="relative">
                 <button
@@ -2049,8 +2062,8 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           className={`fixed inset-0 z-40 flex-1 flex flex-col h-screen bg-[#0A0A0B] overflow-hidden transition-opacity duration-300 ease-out ${boardVisible ? 'opacity-100' : 'opacity-0'
             }`}
         >
-          <header className="h-12 shrink-0 border-b border-[#26262E] bg-[#16161A] px-4 flex items-center justify-between gap-4 z-30">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <header className="h-14 shrink-0 border-b border-[#26262E] bg-[#16161A] px-5 flex items-center justify-between gap-4 z-30">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => {
@@ -2063,22 +2076,22 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                     closeBoardView();
                   }
                 }}
-                className="px-2.5 py-1 rounded-md border border-[#2C2C36] bg-[#1E1E24] text-xs text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+                className="h-9 px-3.5 rounded-lg border border-[#323240] bg-[#1E1E26] text-[13px] font-medium text-[#E4E4E7] hover:bg-[#262632] hover:text-white flex items-center gap-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
               >
-                <Icon d={ICONS.arrowLeft} className="w-3.5 h-3.5" />
+                <Icon d={ICONS.arrowLeft} className="w-4 h-4" />
                 {role === 'designer' ? 'Back to dashboard' : 'Back to studio'}
               </button>
-              <span className="h-4 w-px bg-[#2C2C36]" />
-              <span className="text-[13px] font-medium truncate text-[#F4F4F5]">{activeProject.title}</span>
+              <span className="h-5 w-px bg-[#2C2C36]" />
+              <span className="text-[14px] font-semibold truncate text-[#F4F4F5]">{activeProject.title}</span>
 
               {/* Version badge / switcher grouped beside the project name */}
               {hasV2 ? (
-                <div className="flex items-center rounded-md bg-[#0E0E12] border border-[#26262E] p-0.5">
+                <div className="flex items-center rounded-lg bg-[#0E0E12] border border-[#2C2C36] p-0.5">
                   {['V1', 'V2'].map((v) => (
                     <button
                       key={v}
                       onClick={() => switchVersion(v)}
-                      className={`px-2 py-0.5 rounded font-mono text-[10.5px] transition ${version === v
+                      className={`px-2.5 py-1 rounded-md font-mono text-xs transition ${version === v
                         ? 'bg-[#23232C] text-[#F4F4F5]'
                         : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
                         }`}
@@ -2088,12 +2101,12 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                   ))}
                 </div>
               ) : (
-                <span className="rounded-md bg-[#0E0E12] border border-[#26262E] px-2 py-0.5 font-mono text-[10.5px] text-[#A5B4FC]">
+                <span className="rounded-lg bg-[#0E0E12] border border-[#2C2C36] px-2.5 py-1 font-mono text-[11px] font-medium text-[#A5B4FC]">
                   {version}
                 </span>
               )}
 
-              <span className="hidden xl:inline font-mono text-[10.5px] px-2 py-0.5 rounded bg-[#202028] border border-[#2C2C36] text-[#A1A1AA]">
+              <span className="hidden xl:inline font-mono text-[11px] px-2.5 py-1 rounded-lg bg-[#202028] border border-[#2C2C36] text-[#D4D4D8]">
                 {waiveRevision
                   ? `Waived (${waiverNote})`
                   : revisionsRemaining === 0
@@ -2112,20 +2125,21 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                     showToast('Record an intro voice note using the mic button below the frame.');
                   }}
                   title="Record an intro voice note for your client"
-                  className="hidden md:inline-flex px-2.5 py-1 rounded-md bg-[#1E1E24] border border-[#2C2C36] text-[11px] items-center gap-1.5 text-[#D4D4D8] hover:border-[#6366F1]/50 hover:text-white transition"
+                  className="hidden md:inline-flex h-9 px-3.5 rounded-lg bg-[#1E1E26] border border-[#323240] text-[12.5px] font-medium items-center gap-2 text-[#E4E4E7] hover:border-[#6366F1]/60 hover:text-white transition"
                 >
-                  <Icon d={ICONS.mic} className="w-3 h-3 text-[#A5B4FC]" />
+                  <Icon d={ICONS.mic} className="w-4 h-4 text-[#A5B4FC]" />
                   <span>Add intro note</span>
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setReplayTour(true)}
                 title="Show quick guide"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#1E1E24] border border-[#2C2C36] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5]"
+                aria-label="Show quick guide"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#1E1E26] border border-[#323240] text-sm font-medium text-[#E4E4E7] hover:border-[#6366F1]/60 hover:text-white transition"
               >
                 ?
               </button>
@@ -2133,7 +2147,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                 type="button"
                 onClick={() => setCmdOpen(true)}
                 title="Open command palette (Ctrl+K)"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1E1E24] border border-[#2C2C36] font-mono text-[10px] text-[#A1A1AA] hover:text-[#F4F4F5]"
+                className="hidden sm:inline-flex h-9 items-center gap-1.5 px-3 rounded-lg bg-[#1E1E26] border border-[#323240] font-mono text-xs text-[#D4D4D8] hover:text-white transition"
               >
                 <span>⌘K</span>
               </button>
@@ -2141,25 +2155,25 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                 type="button"
                 onClick={resetCanvasView}
                 title="Fit all frames"
-                className="px-2 py-1 rounded-md bg-[#1E1E24] border border-[#2C2C36] font-mono text-[11px] text-[#A1A1AA] hover:text-[#F4F4F5]"
+                className="h-9 px-3 rounded-lg bg-[#1E1E26] border border-[#323240] font-mono text-xs text-[#D4D4D8] hover:text-white transition"
               >
                 {Math.round(zoom * 100)}%
               </button>
               {isApproved ? (
                 <button
                   onClick={() => setShowReceipt(true)}
-                  className="px-3 py-1 rounded-md text-xs font-medium bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981] flex items-center gap-1.5"
+                  className="h-9 px-4 rounded-lg text-[13px] font-medium bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981] flex items-center gap-2"
                 >
-                  <Icon d={ICONS.shield} className="w-3.5 h-3.5" />
+                  <Icon d={ICONS.shield} className="w-4 h-4" />
                   #AP-9842F
                 </button>
               ) : (
                 <button
                   data-tour="header-approve"
                   onClick={() => setShowApproveModal(true)}
-                  className="px-3.5 py-1 rounded-md text-xs font-medium bg-[#4F46E5] hover:bg-[#4338CA] text-[#F4F4F5] flex items-center gap-1.5"
+                  className="h-9 px-4 rounded-lg text-[13px] font-semibold bg-[#4F46E5] hover:bg-[#4338CA] text-white flex items-center gap-2 shadow-sm transition"
                 >
-                  <Icon d={ICONS.lock} className="w-3.5 h-3.5" />
+                  <Icon d={ICONS.lock} className="w-4 h-4" />
                   Approve
                 </button>
               )}
@@ -3159,7 +3173,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                   </div>
 
                   {/* Bottom Floating Figma Toolbar */}
-                  <div data-tour="canvas-toolbar" className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 rounded-xl bg-[#1A1A20]/95 border border-[#2C2C36] p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-md">
+                  <div data-tour="canvas-toolbar" className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 rounded-2xl bg-[#1A1A22]/95 border border-[#323242] p-2 shadow-[0_16px_48px_rgba(0,0,0,0.72)] backdrop-blur-md">
                     {([
                       { id: 'select', label: 'Select', icon: ICONS.cursor },
                       { id: 'pin', label: 'Pin', icon: ICONS.pin },
@@ -3169,43 +3183,45 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                       <button
                         key={t.id}
                         onClick={() => setTool(t.id)}
-                        className={`px-3 py-1.5 rounded-full text-xs flex items-center gap-1.5 ${tool === t.id ? 'bg-[#4F46E5] text-[#F4F4F5]' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                        className={`h-10 px-4 rounded-xl text-[13px] font-medium flex items-center gap-2 transition ${tool === t.id ? 'bg-[#4F46E5] text-white shadow-sm' : 'text-[#D4D4D8] hover:bg-[#252532] hover:text-white'
                           }`}
                       >
-                        <Icon d={t.icon} className="w-3.5 h-3.5" />
+                        <Icon d={t.icon} className="w-4 h-4" />
                         {t.label}
                       </button>
                     ))}
-                    <div className="w-px h-4 bg-[#24242B] mx-1" />
+                    <div className="w-px h-5 bg-[#2E2E3B] mx-1" />
                     <button
                       type="button"
                       onClick={() => uploadInputRef.current?.click()}
                       title="Upload screen to canvas"
-                      className="px-3 py-1.5 rounded-full text-xs flex items-center gap-1.5 text-[#A5B4FC] hover:bg-[#23232C] transition active:scale-[0.97]"
+                      className="h-10 px-4 rounded-xl text-[13px] font-medium flex items-center gap-2 text-[#A5B4FC] hover:bg-[#252532] hover:text-white transition active:scale-[0.97]"
                     >
-                      <Icon d={ICONS.upload} className="w-3.5 h-3.5" />
+                      <Icon d={ICONS.upload} className="w-4 h-4" />
                       Upload
                     </button>
-                    <div className="w-px h-4 bg-[#24242B] mx-1" />
+                    <div className="w-px h-5 bg-[#2E2E3B] mx-1" />
                     <button
                       onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.15).toFixed(2)))}
-                      className="p-1.5 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5]"
+                      aria-label="Zoom out"
+                      className="h-9 w-9 flex items-center justify-center rounded-xl text-[#D4D4D8] hover:bg-[#252532] hover:text-white transition"
                     >
-                      <Icon d={ICONS.zoomOut} className="w-3.5 h-3.5" />
+                      <Icon d={ICONS.zoomOut} className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={resetCanvasView}
                       title="Reset view"
-                      className="font-mono text-[11px] text-[#A1A1AA] hover:text-[#F4F4F5] w-11 text-center"
+                      className="font-mono text-xs text-[#D4D4D8] hover:text-white w-12 text-center"
                     >
                       {Math.round(zoom * 100)}%
                     </button>
                     <button
                       onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.15).toFixed(2)))}
-                      className="p-1.5 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5]"
+                      aria-label="Zoom in"
+                      className="h-9 w-9 flex items-center justify-center rounded-xl text-[#D4D4D8] hover:bg-[#252532] hover:text-white transition"
                     >
-                      <Icon d={ICONS.zoomIn} className="w-3.5 h-3.5" />
+                      <Icon d={ICONS.zoomIn} className="w-4 h-4" />
                     </button>
                   </div>
 
@@ -3697,6 +3713,8 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           storageKey="dotted.tour.studio.v1"
           label="3D Studio"
           steps={STUDIO_TOUR_STEPS}
+          forceOpen={replayStudioTour}
+          onClose={() => setReplayStudioTour(false)}
         />
       )}
       {screen === 'board' && role === 'designer' && (
