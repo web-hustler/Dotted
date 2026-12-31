@@ -866,7 +866,12 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
         });
         setPins(mappedPins);
         setComments(grouped);
-        setImportedLayers(layersRes.layers ?? []);
+        const loadedLayers = layersRes.layers ?? [];
+        setImportedLayers(loadedLayers);
+        if (loadedLayers.length > 0) {
+          setActiveFrameId(loadedLayers[0].id);
+          setCanvasPan({ x: 0, y: 0 });
+        }
       } catch (err) {
         if (!cancelled) {
           showToast(err instanceof Error ? `AWS load error: ${err.message}` : 'Could not load project feedback');
@@ -1557,14 +1562,22 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
     return [...manualTasks, ...items];
   }, [comments, manualTasks]);
 
-  const conflictPins = useMemo(() => pins.filter((p) => p.status === 'conflict'), [pins]);
+  const activeFrameIds = useMemo(
+    () => new Set(allCanvasFrames.map((f) => f.id)),
+    [allCanvasFrames],
+  );
+  const visiblePins = useMemo(
+    () => pins.filter((p) => activeFrameIds.has(p.artboardId)),
+    [pins, activeFrameIds],
+  );
+  const conflictPins = useMemo(() => visiblePins.filter((p) => p.status === 'conflict'), [visiblePins]);
   const reviewerNames = useMemo(
-    () => Array.from(new Set(pins.map((p) => p.author))),
-    [pins],
+    () => Array.from(new Set(visiblePins.map((p) => p.author))),
+    [visiblePins],
   );
   const filteredPins = useMemo(
-    () => (reviewerFilter === 'all' ? pins : pins.filter((p) => p.author === reviewerFilter)),
-    [pins, reviewerFilter],
+    () => (reviewerFilter === 'all' ? visiblePins : visiblePins.filter((p) => p.author === reviewerFilter)),
+    [visiblePins, reviewerFilter],
   );
 
   const handleResolveAllOpen = () => {
@@ -2273,7 +2286,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                 canvasDragRef.current.active = false;
                 setIsPanningCanvas(false);
               }}
-              className={`flex-1 relative overflow-hidden bg-[#121216] flex items-center justify-center ${isPanningCanvas
+              className={`flex-1 relative overflow-hidden bg-[#121216] flex items-start justify-start ${isPanningCanvas
                 ? 'cursor-grabbing'
                 : tool === 'pan' || spaceHeld
                   ? 'cursor-grab'
@@ -2311,10 +2324,10 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                   )}
 
                   <div
-                    className="relative flex items-center justify-center transition-transform duration-75 will-change-transform"
+                    className="relative flex items-start justify-start transition-transform duration-150 will-change-transform"
                     style={{
                       transform: `translate3d(${canvasPan.x}px, ${canvasPan.y}px, 0) scale(${zoom})`,
-                      transformOrigin: 'center center',
+                      transformOrigin: 'top left',
                       perspective: '1400px',
                     }}
                   >
@@ -3234,7 +3247,7 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
               <aside data-tour="right-rail" className="w-[360px] shrink-0 border-l border-[#24242B] bg-[#121215] flex flex-col overflow-hidden">
                 <div className="grid grid-cols-4 border-b border-[#24242B] text-[11px] font-medium">
                   {([
-                    { id: 'pins', label: `Pins (${pins.length})` },
+                    { id: 'pins', label: `Pins (${visiblePins.length})` },
                     { id: 'tasks', label: `Tasks (${derivedTasks.length})` },
                     { id: 'conflicts', label: `Conflicts (${conflictPins.length})` },
                     { id: 'layers', label: 'Layers' },
@@ -3672,7 +3685,10 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
         onClose={() => setFigmaModalOpen(false)}
         onImported={(layers, fileName) => {
           setImportedLayers((prev) => [...prev, ...layers]);
-          if (layers[0]) setActiveFrameId(layers[0].id);
+          if (layers[0]) {
+            setActiveFrameId(layers[0].id);
+            setCanvasPan({ x: 0, y: 0 });
+          }
           showToast(`Imported ${layers.length} frame${layers.length === 1 ? '' : 's'} from ${fileName}.`);
         }}
       />
