@@ -1320,7 +1320,7 @@ function StudioWorld({
       { pos: [0.4, 2.35, -3.2], target: [0.4, 2.0, -9.9] },         // 1: Glass doors
       { pos: [-0.8, 2.05, 4.4], target: [3.6, 0.9, 1.8] },          // 2: Curved sofa / seating
       { pos: [-1.6, 2.05, 9.8], target: [-1.6, 1.75, 15.85] },      // 3: Client library books
-      { pos: [1.9, 2.1, 1.3], target: [-1.35, 1.25, -2.0] },        // 4: Desk lamp & props
+      { pos: [-1.8, 2.05, 7.2], target: [-4.9, 1.45, 4.95] },         // 4: Reception desk lamp
       { pos: DEFAULT_CAM_POS, target: DEFAULT_CAM_TARGET },          // 5: Daylight / Night View
       { pos: [-0.55, 1.62, 0.45], target: [-1.35, 1.35, -2.0] },    // 6: Mac Studio Display
     ];
