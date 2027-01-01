@@ -413,9 +413,10 @@ export function GuestReviewPage({ token }: { token: string }) {
             type="button"
             onClick={() => setReplayTour(true)}
             title="Show quick guide"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#24242B] bg-[#0A0A0B] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5]"
+            aria-label="Show quick guide"
+            className="inline-flex h-8 items-center justify-center rounded-lg border border-[#24242B] bg-[#0A0A0B] px-3 text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5]"
           >
-            ?
+            Guide
           </button>
           {!locked && (
             <>

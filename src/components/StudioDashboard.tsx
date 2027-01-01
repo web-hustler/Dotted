@@ -462,9 +462,9 @@ export function StudioDashboard({
               onClick={() => setReplayTour(true)}
               title="Show Dashboard guide"
               aria-label="Show Dashboard guide"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#24242B] bg-[#141419] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#1C1C23] transition"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-[#24242B] bg-[#141419] px-3 text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#1C1C23] transition"
             >
-              ?
+              Guide
             </button>
             <button
               type="button"

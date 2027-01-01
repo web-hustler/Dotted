@@ -2085,12 +2085,12 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                 onClick={() => setReplayStudioTour(true)}
                 title="Show 3D Studio guide"
                 aria-label="Show 3D Studio guide"
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full border text-xs font-medium backdrop-blur-md shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${lighting === 'night'
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium backdrop-blur-md shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${lighting === 'night'
                   ? 'border-white/15 bg-[#121218]/80 text-[#F4F4F5] hover:bg-[#1A1A22]'
                   : 'border-black/10 bg-white/80 text-[#18181B] hover:bg-white'
                   }`}
               >
-                ?
+                Guide
               </button>
               {/* Lighting dropdown menu (adapts cleanly to Night dark mode) */}
               <div ref={lightingMenuRef} data-tour="studio-lighting" className="relative">
@@ -2299,9 +2299,10 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                 type="button"
                 onClick={() => setReplayTour(true)}
                 title="Show quick guide"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#1E1E24] border border-[#2C2C36] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5]"
+                aria-label="Show quick guide"
+                className="inline-flex h-7 items-center justify-center rounded-md bg-[#1E1E24] border border-[#2C2C36] px-2.5 text-[11px] font-medium text-[#A1A1AA] hover:text-[#F4F4F5]"
               >
-                ?
+                Guide
               </button>
               <button
                 type="button"
