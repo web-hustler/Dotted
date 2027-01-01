@@ -3,6 +3,7 @@ import React, { Suspense, lazy, useState, useEffect, useRef, useMemo } from 'rea
 import { StudioDashboard } from './StudioDashboard';
 import { AwsAuthModal } from './AwsAuthModal';
 import { FigmaImportModal } from './FigmaImportModal';
+import { DeckIntroModal, type DeckIntroAudio } from './DeckIntroModal';
 import { OnboardingTour, type TourStep } from './OnboardingTour';
 import { DottedLoader } from './DottedLoader';
 import { CommandPalette, type CommandItem } from './CommandPalette';
@@ -820,6 +821,16 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
   const [compareMode, setCompareMode] = useState<'slider' | 'side'>('slider');
   const [showSamples, setShowSamples] = useState(false);
   const [figmaModalOpen, setFigmaModalOpen] = useState(false);
+  const [introModalOpen, setIntroModalOpen] = useState(false);
+  const [introSaving, setIntroSaving] = useState(false);
+  const [deckIntro, setDeckIntro] = useState<DeckIntroAudio | null>(() => {
+    try {
+      const raw = window.localStorage.getItem(`dotted.deckIntro.${activeProjectId}`);
+      return raw ? (JSON.parse(raw) as DeckIntroAudio) : null;
+    } catch {
+      return null;
+    }
+  });
   const [importedLayers, setImportedLayers] = useState<AwsLayer[]>([]);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [reviewerFilter, setReviewerFilter] = useState('all');
@@ -949,7 +960,18 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           version: p.version || version,
         }));
         const grouped: Record<ArtboardId, CommentItem[]> = { hero: [], cards: [], footer: [], uploaded: [] };
+        let loadedIntro: DeckIntroAudio | null = null;
         (commentsRes.comments ?? []).forEach((c) => {
+          if (c.artboardId === '__deck_intro__' && c.type === 'audio' && c.audioDataUrl) {
+            loadedIntro = {
+              id: c.id,
+              audioDataUrl: c.audioDataUrl,
+              duration: c.duration || '0:00',
+              author: c.author || 'Designer',
+              timestamp: c.timestamp ? new Date(c.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
+            };
+            return;
+          }
           const aid = c.artboardId || 'hero';
           if (!grouped[aid]) grouped[aid] = [];
           grouped[aid].push({
@@ -958,11 +980,23 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
             type: c.type === 'audio' ? 'audio' : 'text',
             text: c.text,
             tag: c.tag,
+            duration: c.duration,
+            audioDataUrl: c.audioDataUrl,
             timestamp: c.timestamp ? new Date(c.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
           });
         });
         setPins(mappedPins);
         setComments(grouped);
+        if (loadedIntro) {
+          setDeckIntro(loadedIntro);
+        } else {
+          try {
+            const raw = window.localStorage.getItem(`dotted.deckIntro.${activeProjectId}`);
+            setDeckIntro(raw ? (JSON.parse(raw) as DeckIntroAudio) : null);
+          } catch {
+            setDeckIntro(null);
+          }
+        }
         const loadedLayers = layersRes.layers ?? [];
         setImportedLayers(loadedLayers);
         if (loadedLayers.length > 0) {
@@ -2242,21 +2276,20 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                     : `${revisionsRemaining} of ${revisionLimit} revisions left`}
               </span>
 
-              {/* Intro audio control appears only once at least one frame exists */}
+              {/* Whole-deck intro audio button (never stored in frame #1) */}
               {allCanvasFrames.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const firstId = allCanvasFrames[0].id;
-                    focusFrameOnCanvas(firstId);
-                    void toggleVoiceRecord(firstId);
-                    showToast('Record an intro voice note using the mic button below the frame.');
-                  }}
-                  title="Record an intro voice note for your client"
-                  className="hidden md:inline-flex px-2.5 py-1 rounded-md bg-[#1E1E24] border border-[#2C2C36] text-[11px] items-center gap-1.5 text-[#D4D4D8] hover:border-[#6366F1]/50 hover:text-white transition"
+                  onClick={() => setIntroModalOpen(true)}
+                  title="Record or edit the whole-deck intro voice note"
+                  className={`hidden md:inline-flex px-2.5 py-1 rounded-md border text-[11px] items-center gap-1.5 transition ${
+                    deckIntro
+                      ? 'bg-[#4F46E5]/15 border-[#6366F1]/40 text-[#A5B4FC] hover:bg-[#4F46E5]/25'
+                      : 'bg-[#1E1E24] border-[#2C2C36] text-[#D4D4D8] hover:border-[#6366F1]/50 hover:text-white'
+                  }`}
                 >
                   <Icon d={ICONS.mic} className="w-3 h-3 text-[#A5B4FC]" />
-                  <span>Add intro note</span>
+                  <span>{deckIntro ? `Deck intro · ${deckIntro.duration}` : 'Add intro note'}</span>
                 </button>
               )}
             </div>
@@ -2464,14 +2497,39 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
                     </div>
                   )}
 
-                  <div
-                    className="relative flex items-start justify-start transition-transform duration-150 will-change-transform"
-                    style={{
-                      transform: `translate3d(${canvasPan.x}px, ${canvasPan.y}px, 0) scale(${zoom})`,
-                      transformOrigin: 'top left',
-                      perspective: '1400px',
-                    }}
-                  >
+              {/* Whole-deck Designer Intro Banner (prominent at top above frames) */}
+              {deckIntro && (
+                <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 rounded-2xl border border-[#6366F1]/40 bg-[#14141C]/95 px-4 py-2.5 shadow-2xl backdrop-blur-md">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#4F46E5]/20 text-[#A5B4FC]">
+                      <Icon d={ICONS.mic} className="w-3.5 h-3.5" />
+                    </span>
+                    <div className="leading-tight">
+                      <p className="text-[11px] font-semibold text-[#F4F4F5]">Deck intro</p>
+                      <p className="font-mono text-[9.5px] text-[#A5B4FC]">{deckIntro.duration}</p>
+                    </div>
+                  </div>
+                  <audio controls src={deckIntro.audioDataUrl} className="h-8 w-56 sm:w-64" />
+                  {role === 'designer' && (
+                    <button
+                      type="button"
+                      onClick={() => setIntroModalOpen(true)}
+                      className="shrink-0 rounded-md border border-[#2C2C36] bg-[#1E1E24] px-2.5 py-1 text-[10.5px] text-[#D4D4D8] hover:text-white"
+                    >
+                      Edit
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div
+                className={`relative flex items-start justify-start transition-transform duration-150 will-change-transform ${deckIntro ? 'pt-16' : ''}`}
+                style={{
+                  transform: `translate3d(${canvasPan.x}px, ${canvasPan.y}px, 0) scale(${zoom})`,
+                  transformOrigin: 'top left',
+                  perspective: '1400px',
+                }}
+              >
                     {stampDropped && (
                       <div className="stamp-drop absolute -top-10 right-0 z-30 px-3.5 py-2 rounded-md border-2 border-[#10B981] bg-[#0A0A0B] text-[#10B981] font-mono text-[11px] tracking-wider uppercase shadow-2xl flex items-center gap-2 pointer-events-none">
                         <Icon d={ICONS.lock} className="w-3.5 h-3.5" />
@@ -3820,6 +3878,69 @@ const DESIGNER_TOUR_STEPS: TourStep[] = [
           </div>
         </div>
       )}
+      <DeckIntroModal
+        open={introModalOpen}
+        existing={deckIntro}
+        saving={introSaving}
+        onClose={() => setIntroModalOpen(false)}
+        onSave={async (audioDataUrl, duration) => {
+          setIntroSaving(true);
+          const author = awsSession?.email ?? 'You (Designer)';
+          const localEntry: DeckIntroAudio = {
+            audioDataUrl,
+            duration,
+            author,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          };
+          try {
+            if (awsSession && awsEnv.isConfigured) {
+              const fresh = await ensureFreshToken(awsSession);
+              if (fresh) {
+                if (deckIntro?.id) {
+                  await awsApi.deleteComment(fresh.idToken, activeProjectId, deckIntro.id).catch(() => {});
+                }
+                const res = await awsApi.createComment(fresh.idToken, activeProjectId, {
+                  artboardId: '__deck_intro__',
+                  type: 'audio',
+                  text: `Deck intro (${duration})`,
+                  duration,
+                  audioDataUrl,
+                  author,
+                });
+                localEntry.id = res.comment.id;
+              }
+            }
+            setDeckIntro(localEntry);
+            try {
+              window.localStorage.setItem(`dotted.deckIntro.${activeProjectId}`, JSON.stringify(localEntry));
+            } catch {
+              // ignore quota errors
+            }
+            setIntroModalOpen(false);
+            showToast('Deck intro saved. Clients will see it at the top of the board.');
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : 'Could not save deck intro.');
+          } finally {
+            setIntroSaving(false);
+          }
+        }}
+        onDelete={async () => {
+          if (deckIntro?.id && awsSession && awsEnv.isConfigured) {
+            const fresh = await ensureFreshToken(awsSession);
+            if (fresh) {
+              await awsApi.deleteComment(fresh.idToken, activeProjectId, deckIntro.id).catch(() => {});
+            }
+          }
+          setDeckIntro(null);
+          try {
+            window.localStorage.removeItem(`dotted.deckIntro.${activeProjectId}`);
+          } catch {
+            // ignore
+          }
+          setIntroModalOpen(false);
+          showToast('Deck intro removed');
+        }}
+      />
       <FigmaImportModal
         open={figmaModalOpen}
         projectId={activeProjectId}

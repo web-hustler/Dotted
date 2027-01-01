@@ -43,6 +43,7 @@ export function GuestReviewPage({ token }: { token: string }) {
   const [layers, setLayers] = useState<AwsLayer[]>([]);
   const [pins, setPins] = useState<AwsPin[]>([]);
   const [comments, setComments] = useState<AwsComment[]>([]);
+  const [deckIntro, setDeckIntro] = useState<AwsComment | null>(null);
   const [authorName, setAuthorName] = useState<string>(() => {
     try {
       return window.localStorage.getItem('dotted.guestName.v1') || '';
@@ -94,7 +95,12 @@ export function GuestReviewPage({ token }: { token: string }) {
         setReceipt(res.receipt);
         setLayers(res.layers ?? []);
         setPins(res.pins ?? []);
-        setComments(res.comments ?? []);
+        const allComments = res.comments ?? [];
+        const intro = allComments.find(
+          (c) => c.artboardId === '__deck_intro__' && c.type === 'audio' && Boolean(c.audioDataUrl),
+        ) ?? null;
+        setDeckIntro(intro);
+        setComments(allComments.filter((c) => c.artboardId !== '__deck_intro__'));
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'This review link is invalid or expired.');
@@ -407,8 +413,7 @@ export function GuestReviewPage({ token }: { token: string }) {
             type="button"
             onClick={() => setReplayTour(true)}
             title="Show quick guide"
-            aria-label="Show quick guide"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#323240] bg-[#1E1E26] text-sm font-medium text-[#E4E4E7] hover:border-[#6366F1]/60 hover:text-white transition"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#24242B] bg-[#0A0A0B] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5]"
           >
             ?
           </button>
@@ -508,6 +513,33 @@ export function GuestReviewPage({ token }: { token: string }) {
           <p className="mt-1.5 font-mono text-[10px] text-[#71717A]">
             {selectedPin.status === 'resolved' ? 'Resolved' : 'Open'} · {Math.round(selectedPin.x)}%, {Math.round(selectedPin.y)}%
           </p>
+        </div>
+      )}
+
+      {/* Prominent Whole-Deck Designer Intro Banner (first thing clients see, never autoplays) */}
+      {deckIntro && deckIntro.audioDataUrl && (
+        <div className="border-b border-[#6366F1]/25 bg-gradient-to-r from-[#141422] via-[#12121A] to-[#141422] px-6 py-3.5">
+          <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#6366F1]/40 bg-[#4F46E5]/20 text-[#A5B4FC]">
+                <Mic className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F5]">
+                  <span>Start here · Designer intro</span>
+                  {deckIntro.duration && (
+                    <span className="rounded bg-[#4F46E5]/20 px-1.5 py-0.5 font-mono text-[10px] text-[#A5B4FC]">
+                      {deckIntro.duration}
+                    </span>
+                  )}
+                </p>
+                <p className="text-[11px] text-[#A1A1AA]">
+                  Quick overview from {deckIntro.author} before you review the frames below.
+                </p>
+              </div>
+            </div>
+            <audio controls src={deckIntro.audioDataUrl} className="h-9 w-full max-w-md" />
+          </div>
         </div>
       )}
 

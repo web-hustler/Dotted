@@ -109,7 +109,19 @@ export const awsApi = {
     request<void>(`/projects/${projectId}/pins/${pinId}`, { method: 'DELETE' }, jwt),
   listComments: (jwt: string, projectId: string) =>
     request<{ comments: AwsComment[] }>(`/projects/${projectId}/comments`, { method: 'GET' }, jwt),
-  createComment: (jwt: string, projectId: string, body: { artboardId: string; text: string; tag?: string; author?: string }) =>
+  createComment: (
+    jwt: string,
+    projectId: string,
+    body: {
+      artboardId: string;
+      text?: string;
+      tag?: string;
+      author?: string;
+      type?: 'text' | 'audio';
+      duration?: string;
+      audioDataUrl?: string;
+    },
+  ) =>
     request<{ comment: AwsComment }>(`/projects/${projectId}/comments`, { method: 'POST', body: JSON.stringify(body) }, jwt),
   deleteComment: (jwt: string, projectId: string, commentId: string) =>
     request<void>(`/projects/${projectId}/comments/${commentId}`, { method: 'DELETE' }, jwt),

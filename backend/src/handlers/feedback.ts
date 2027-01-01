@@ -103,17 +103,31 @@ export async function handler(event: APIGatewayProxyEventV2WithJWTAuthorizer): P
 
   if (path.endsWith('/comments') && method === 'POST') {
     if (!(await assertUnlocked())) return json(409, { error: 'Version is locked and approved' });
-    const body = parseJsonBody<{ artboardId?: string; text?: string; tag?: string; author?: string }>(event.body);
-    if (!body?.artboardId || !body.text?.trim()) {
-      return json(400, { error: 'artboardId and text are required' });
+    const body = parseJsonBody<{
+      artboardId?: string;
+      text?: string;
+      tag?: string;
+      author?: string;
+      type?: 'text' | 'audio';
+      duration?: string;
+      audioDataUrl?: string;
+    }>(event.body);
+    const isAudio = body?.type === 'audio' && Boolean(body.audioDataUrl);
+    if (!body?.artboardId || (!isAudio && !body.text?.trim())) {
+      return json(400, { error: 'artboardId and text or audio are required' });
+    }
+    if (isAudio && body.audioDataUrl && body.audioDataUrl.length > 260_000) {
+      return json(400, { error: 'Audio clip is too large to save inline. Try a shorter note.' });
     }
     const commentId = `c-${crypto.randomBytes(6).toString('hex')}`;
     const item = {
       id: commentId,
       artboardId: body.artboardId,
-      type: 'text',
-      text: body.text.trim(),
+      type: isAudio ? 'audio' : 'text',
+      text: body.text?.trim() || (isAudio ? 'Deck intro audio' : ''),
       tag: body.tag ?? 'note',
+      duration: isAudio ? body.duration : undefined,
+      audioDataUrl: isAudio ? body.audioDataUrl : undefined,
       author: body.author ?? 'Designer',
       timestamp: new Date().toISOString(),
     };
